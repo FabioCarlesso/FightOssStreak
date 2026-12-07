@@ -36,7 +36,7 @@
   },
   "devDependencies": {
     "@react-native/jest-preset": "^0.88.0",
-    "@testing-library/react-native": "^14.1.0",
+    "@testing-library/react-native": "^14.1.1",
     "@types/jest": "30.0.0",
     "@types/react": "~19.3.0",
     "jest": "~30.5.2",
