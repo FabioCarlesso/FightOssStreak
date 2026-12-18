@@ -53,11 +53,10 @@ class ModuleMasteryTest {
     private static ModuleView module(ProgressStatus... statuses) {
         List<NodeSummaryView> nodes =
                 Arrays.stream(statuses)
-                        .map(
-                                status ->
-                                        new NodeSummaryView(
-                                                "X", "X", null, status, null, List.of(), false, 0,
-                                                null, null, List.of(), List.of()))
+                        .map(status ->
+                                new NodeSummaryView(
+                                        "X", "X", null, status, null, List.of(), false, 0, null,
+                                        null, List.of(), List.of()))
                         .toList();
         return ModuleView.of("M0", "Módulo", null, nodes);
     }

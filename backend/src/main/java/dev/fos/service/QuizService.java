@@ -132,10 +132,8 @@ public class QuizService {
         UserProgress progress =
                 progressRepository
                         .findById(key)
-                        .orElseGet(
-                                () ->
-                                        new UserProgress(
-                                                key, ProgressStatus.IN_PROGRESS, clock.instant()));
+                        .orElseGet(() ->
+                                new UserProgress(key, ProgressStatus.IN_PROGRESS, clock.instant()));
 
         boolean firstCompletion = progress.getStatus() != ProgressStatus.COMPLETED && passed;
 

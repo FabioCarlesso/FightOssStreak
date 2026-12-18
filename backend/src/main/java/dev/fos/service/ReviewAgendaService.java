@@ -50,25 +50,21 @@ public class ReviewAgendaService {
 
         List<ActivityDtos.DueItemView> items =
                 due.stream()
-                        .map(
-                                review -> {
-                                    Node node = nodesById.get(review.getId().getNodeId());
-                                    if (node == null) {
-                                        return null;
-                                    }
-                                    UserProgress nodeProgress = progress.get(node.getId());
-                                    return new ActivityDtos.DueItemView(
-                                            node.getCode(),
-                                            node.getTitle(),
-                                            node.getBelt(),
-                                            node.getModule().getCode(),
-                                            review.getNextReviewOn(),
-                                            ChronoUnit.DAYS.between(
-                                                    review.getNextReviewOn(), today),
-                                            nodeProgress == null
-                                                    ? null
-                                                    : nodeProgress.getLastQuizScore());
-                                })
+                        .map(review -> {
+                            Node node = nodesById.get(review.getId().getNodeId());
+                            if (node == null) {
+                                return null;
+                            }
+                            UserProgress nodeProgress = progress.get(node.getId());
+                            return new ActivityDtos.DueItemView(
+                                    node.getCode(),
+                                    node.getTitle(),
+                                    node.getBelt(),
+                                    node.getModule().getCode(),
+                                    review.getNextReviewOn(),
+                                    ChronoUnit.DAYS.between(review.getNextReviewOn(), today),
+                                    nodeProgress == null ? null : nodeProgress.getLastQuizScore());
+                        })
                         .filter(java.util.Objects::nonNull)
                         .sorted(
                                 Comparator.comparingLong(ActivityDtos.DueItemView::daysOverdue)

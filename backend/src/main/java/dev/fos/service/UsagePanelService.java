@@ -252,12 +252,11 @@ public class UsagePanelService {
 
         List<AdminPanelDtos.Slice> ordenadas =
                 porValor.entrySet().stream()
-                        .map(
-                                entrada ->
-                                        new AdminPanelDtos.Slice(
-                                                rotulo(entrada.getKey()),
-                                                entrada.getValue()[0],
-                                                entrada.getValue()[1]))
+                        .map(entrada ->
+                                new AdminPanelDtos.Slice(
+                                        rotulo(entrada.getKey()),
+                                        entrada.getValue()[0],
+                                        entrada.getValue()[1]))
                         .sorted(
                                 Comparator.comparingLong(AdminPanelDtos.Slice::total)
                                         .reversed()

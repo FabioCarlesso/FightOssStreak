@@ -22,11 +22,12 @@ class OpenApiConfig {
                                 .version("0.1.0")
                                 .description(
                                         """
-                        API de currículo, progresso, streak e repetição espaçada.
+                                        API de currículo, progresso, streak e repetição espaçada.
 
-                        AVISO: o FightOssStreak é ferramenta de organização e revisão de estudos. \
-                        Não ensina jiu-jitsu e não substitui instrução presencial com professor \
-                        qualificado.""")
+                                        AVISO: o FightOssStreak é ferramenta de organização e revisão de estudos. \
+                                        Não ensina jiu-jitsu e não substitui instrução presencial com professor \
+                                        qualificado.\
+                                        """)
                                 .license(new License().name("MIT")));
     }
 }

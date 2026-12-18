@@ -63,12 +63,11 @@ class GraduationIntegrationTest {
                                             oauth2Login()
                                                     .clientRegistration(
                                                             ApiIntegrationTest.TEST_REGISTRATION)
-                                                    .attributes(
-                                                            attributes ->
-                                                                    attributes.put(
-                                                                            "sub",
-                                                                            ApiIntegrationTest
-                                                                                    .TEST_SUBJECT)))
+                                                    .attributes(attributes ->
+                                                            attributes.put(
+                                                                    "sub",
+                                                                    ApiIntegrationTest
+                                                                            .TEST_SUBJECT)))
                                     .with(csrf()));
         }
     }

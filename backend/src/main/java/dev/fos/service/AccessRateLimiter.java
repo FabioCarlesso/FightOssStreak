@@ -103,15 +103,14 @@ public class AccessRateLimiter {
     public void evictOlderThan(String prefixo, Duration window, Instant now) {
         Instant limite = now.minus(window);
         hits.entrySet()
-                .removeIf(
-                        entry -> {
-                            if (!entry.getKey().startsWith(prefixo)) {
-                                return false;
-                            }
-                            Deque<Instant> recent = entry.getValue();
-                            synchronized (recent) {
-                                return recent.isEmpty() || recent.peekLast().isBefore(limite);
-                            }
-                        });
+                .removeIf(entry -> {
+                    if (!entry.getKey().startsWith(prefixo)) {
+                        return false;
+                    }
+                    Deque<Instant> recent = entry.getValue();
+                    synchronized (recent) {
+                        return recent.isEmpty() || recent.peekLast().isBefore(limite);
+                    }
+                });
     }
 }

@@ -87,11 +87,10 @@ class UsageAggregatorTest {
 
         assertThat(linha(ontem, UsageDimension.CAMINHO, "/"))
                 .get()
-                .satisfies(
-                        l -> {
-                            assertThat(l.getEvents()).isEqualTo(2);
-                            assertThat(l.getVisits()).isEqualTo(1);
-                        });
+                .satisfies(l -> {
+                    assertThat(l.getEvents()).isEqualTo(2);
+                    assertThat(l.getVisits()).isEqualTo(1);
+                });
         assertThat(linha(ontem, UsageDimension.PAIS, "BR"))
                 .get()
                 .extracting(UsageDaily::getEvents)
@@ -178,11 +177,10 @@ class UsageAggregatorTest {
         // não numa migration, porque o formato longo desta tabela existe justamente para isso.
         assertThat(linha(ontem, UsageDimension.NAVEGADOR, "chrome"))
                 .get()
-                .satisfies(
-                        l -> {
-                            assertThat(l.getEvents()).isEqualTo(2);
-                            assertThat(l.getVisits()).isEqualTo(2);
-                        });
+                .satisfies(l -> {
+                    assertThat(l.getEvents()).isEqualTo(2);
+                    assertThat(l.getVisits()).isEqualTo(2);
+                });
         assertThat(linha(ontem, UsageDimension.IDIOMA, "pt"))
                 .get()
                 .extracting(UsageDaily::getEvents)

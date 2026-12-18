@@ -107,15 +107,14 @@ public class CurriculumQueryService {
 
         List<CurriculumDtos.ModuleView> modules =
                 byModule.entrySet().stream()
-                        .map(
-                                entry -> {
-                                    var module = moduleAnchor.get(entry.getKey()).getModule();
-                                    return CurriculumDtos.ModuleView.of(
-                                            module.getCode(),
-                                            module.getTitle(),
-                                            module.getSummary(),
-                                            entry.getValue());
-                                })
+                        .map(entry -> {
+                            var module = moduleAnchor.get(entry.getKey()).getModule();
+                            return CurriculumDtos.ModuleView.of(
+                                    module.getCode(),
+                                    module.getTitle(),
+                                    module.getSummary(),
+                                    entry.getValue());
+                        })
                         .toList();
 
         return new CurriculumDtos.TreeView(modules, summarize(statuses), positions());
@@ -123,15 +122,14 @@ public class CurriculumQueryService {
 
     private List<CurriculumDtos.PositionView> positions() {
         return positionRepository.findAllByOrderByOrderIndexAsc().stream()
-                .map(
-                        position ->
-                                new CurriculumDtos.PositionView(
-                                        position.getCode(),
-                                        position.getName(),
-                                        List.copyOf(position.getAliases()),
-                                        position.getFamily(),
-                                        position.getPerspective(),
-                                        position.getIdentify()))
+                .map(position ->
+                        new CurriculumDtos.PositionView(
+                                position.getCode(),
+                                position.getName(),
+                                List.copyOf(position.getAliases()),
+                                position.getFamily(),
+                                position.getPerspective(),
+                                position.getIdentify()))
                 .toList();
     }
 
@@ -148,25 +146,22 @@ public class CurriculumQueryService {
                 node.getPrereqNodeIds().stream()
                         .map(byId::get)
                         .filter(java.util.Objects::nonNull)
-                        .map(
-                                prereq ->
-                                        new CurriculumDtos.PrereqView(
-                                                prereq.getCode(),
-                                                prereq.getTitle(),
-                                                statuses.get(prereq.getId())
-                                                        == ProgressStatus.COMPLETED))
+                        .map(prereq ->
+                                new CurriculumDtos.PrereqView(
+                                        prereq.getCode(),
+                                        prereq.getTitle(),
+                                        statuses.get(prereq.getId()) == ProgressStatus.COMPLETED))
                         .toList();
 
         List<QuizQuestion> bank = quizQuestionRepository.findByNodeIdWithOptions(node.getId());
         long attemptNumber = quizAttemptRepository.countByUserIdAndNodeId(userId, node.getId());
         List<QuizDtos.QuestionView> quiz =
                 QuizRotation.served(bank, attemptNumber).stream()
-                        .map(
-                                question ->
-                                        new QuizDtos.QuestionView(
-                                                question.getId(),
-                                                question.getPrompt(),
-                                                shuffleOptions(question)))
+                        .map(question ->
+                                new QuizDtos.QuestionView(
+                                        question.getId(),
+                                        question.getPrompt(),
+                                        shuffleOptions(question)))
                         .toList();
 
         // Busca por chave primária, e não o mapa inteiro de progresso do usuário: aqui só
@@ -182,13 +177,12 @@ public class CurriculumQueryService {
                         .findByUserIdAndNodeIdOrderByDrilledOnDesc(userId, node.getId())
                         .stream()
                         .limit(10)
-                        .map(
-                                entry ->
-                                        new CurriculumDtos.DrillEntryView(
-                                                entry.getDrilledOn(),
-                                                entry.getRecall().name(),
-                                                entry.getNote(),
-                                                entry.getSessionId()))
+                        .map(entry ->
+                                new CurriculumDtos.DrillEntryView(
+                                        entry.getDrilledOn(),
+                                        entry.getRecall().name(),
+                                        entry.getNote(),
+                                        entry.getSessionId()))
                         .toList();
 
         return new CurriculumDtos.NodeDetailView(
@@ -242,10 +236,8 @@ public class CurriculumQueryService {
      */
     private static List<QuizDtos.OptionView> shuffleOptions(QuizQuestion question) {
         Comparator<QuizOption> deterministicShuffle =
-                Comparator.comparingLong(
-                                (QuizOption option) ->
-                                        SplitMix.finalize(
-                                                question.getId() * 1_000_003L + option.getId()))
+                Comparator.comparingLong((QuizOption option) ->
+                                SplitMix.finalize(question.getId() * 1_000_003L + option.getId()))
                         .thenComparing(QuizOption::getId);
 
         return question.getOptions().stream()

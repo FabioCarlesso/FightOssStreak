@@ -316,12 +316,11 @@ public class GraduationRequirementService {
                             status,
                             item.isManualDone(),
                             ligados.stream()
-                                    .map(
-                                            n ->
-                                                    new RequirementDtos.LinkedNodeView(
-                                                            n.getCode(),
-                                                            n.getTitle(),
-                                                            exibidos.get(n.getId())))
+                                    .map(n ->
+                                            new RequirementDtos.LinkedNodeView(
+                                                    n.getCode(),
+                                                    n.getTitle(),
+                                                    exibidos.get(n.getId())))
                                     .toList()));
         }
         return new RequirementDtos.ChecklistView(

@@ -142,15 +142,9 @@ public class UsageAggregator {
             visitas.computeIfAbsent(chave, ignorado -> new HashSet<>()).add(evento.getVisitKey());
         }
         List<UsageDaily> linhas = new ArrayList<>(totais.size());
-        totais.forEach(
-                (chave, total) ->
-                        linhas.add(
-                                new UsageDaily(
-                                        dia,
-                                        dimensao,
-                                        chave,
-                                        total[0],
-                                        visitas.get(chave).size())));
+        totais.forEach((chave, total) ->
+                linhas.add(
+                        new UsageDaily(dia, dimensao, chave, total[0], visitas.get(chave).size())));
         return linhas;
     }
 }
