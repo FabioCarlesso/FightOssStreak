@@ -56,10 +56,8 @@ public class NodeNoteService {
         UserProgress progress =
                 progressRepository
                         .findById(key)
-                        .orElseGet(
-                                () ->
-                                        new UserProgress(
-                                                key, ProgressStatus.AVAILABLE, clock.instant()));
+                        .orElseGet(() ->
+                                new UserProgress(key, ProgressStatus.AVAILABLE, clock.instant()));
 
         progress.setPinnedNote(normalize(note));
         progress.setUpdatedAt(clock.instant());

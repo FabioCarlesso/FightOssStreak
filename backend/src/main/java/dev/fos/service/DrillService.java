@@ -162,10 +162,8 @@ public class DrillService {
         UserProgress progress =
                 progressRepository
                         .findById(key)
-                        .orElseGet(
-                                () ->
-                                        new UserProgress(
-                                                key, ProgressStatus.IN_PROGRESS, clock.instant()));
+                        .orElseGet(() ->
+                                new UserProgress(key, ProgressStatus.IN_PROGRESS, clock.instant()));
 
         boolean hasQuiz =
                 !quizQuestionRepository.findByNodeIdOrderByOrderIndexAsc(node.getId()).isEmpty();

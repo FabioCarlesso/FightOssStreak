@@ -111,7 +111,8 @@ public class IncidentAlerts {
 
                 O painel de administração mostra a rota e a hora: /admin/painel, seção Saúde.
                 Este é o único e-mail deste incidente — enquanto a taxa continuar alta nada mais
-                será enviado, e um alerta novo só sai depois de ela voltar ao normal."""
+                será enviado, e um alerta novo só sai depois de ela voltar ao normal.\
+                """
                         .formatted(
                                 config.windowMinutes(),
                                 janela.requests(),
@@ -154,7 +155,8 @@ public class IncidentAlerts {
                 Isto não é o app errando: é ele recusando. O padrão típico é varredura de
                 credencial. O freio por origem continua valendo (docs/privacidade/README.md); se o
                 número não ceder, conta abusiva se bloqueia pela tela Usuários.
-                Este é o único e-mail deste incidente."""
+                Este é o único e-mail deste incidente.\
+                """
                         .formatted(
                                 config.windowMinutes(),
                                 janela.authRejects(),

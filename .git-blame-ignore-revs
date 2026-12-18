@@ -7,3 +7,6 @@
 
 # style: formatação inicial, sem mudança de comportamento (#11)
 520edce2e2e35aeed2c80706ff7f04475a21a33a
+
+# style: reformatação do Spotless 3.12.0, sem mudança de comportamento
+525452b52a8f446338013198eae24f11f4b14b76

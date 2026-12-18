@@ -66,21 +66,20 @@ public class StreakFreezeWriter {
      * desfazimento é pedido explicitamente, e a transação é desfeita em vez de confirmada.
      */
     public void registrar(Long userId, LocalDate coveredOn, Instant quando) {
-        emTransacaoPropria.execute(
-                status -> {
-                    try {
-                        freezes.inserirSeAusente(userId, coveredOn, quando);
-                    } catch (DataIntegrityViolationException outraRequisicaoChegouPrimeiro) {
-                        // O dia já está gravado, que é exatamente o que esta chamada queria.
-                        // DEBUG porque é corrida normal entre abas, não defeito: em WARN viraria
-                        // ruído no log de algo que o app resolveu sozinho.
-                        status.setRollbackOnly();
-                        log.debug(
-                                "Dia {} da conta {} já havia sido perdoado por outra requisição",
-                                coveredOn,
-                                userId);
-                    }
-                    return null;
-                });
+        emTransacaoPropria.execute(status -> {
+            try {
+                freezes.inserirSeAusente(userId, coveredOn, quando);
+            } catch (DataIntegrityViolationException outraRequisicaoChegouPrimeiro) {
+                // O dia já está gravado, que é exatamente o que esta chamada queria.
+                // DEBUG porque é corrida normal entre abas, não defeito: em WARN viraria
+                // ruído no log de algo que o app resolveu sozinho.
+                status.setRollbackOnly();
+                log.debug(
+                        "Dia {} da conta {} já havia sido perdoado por outra requisição",
+                        coveredOn,
+                        userId);
+            }
+            return null;
+        });
     }
 }

@@ -98,11 +98,10 @@ class UsagePanelServiceTest {
         assertThat(origens)
                 .filteredOn(fatia -> "outros".equals(fatia.value()))
                 .singleElement()
-                .satisfies(
-                        fatia -> {
-                            assertThat(fatia.total()).isEqualTo(115);
-                            assertThat(fatia.visitors()).isEqualTo(65);
-                        });
+                .satisfies(fatia -> {
+                    assertThat(fatia.total()).isEqualTo(115);
+                    assertThat(fatia.visitors()).isEqualTo(65);
+                });
         // E o total continua fechando com tudo que foi plantado: 100 + (1..12).
         assertThat(origens.stream().mapToLong(AdminPanelDtos.Slice::total).sum()).isEqualTo(178);
     }

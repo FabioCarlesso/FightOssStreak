@@ -406,14 +406,13 @@ public class AccountService {
                     .flatMap(userId -> users.findById(userId).stream())
                     .filter(user -> !user.isDemo())
                     .filter(user -> user.getRole() != Role.ADMIN)
-                    .forEach(
-                            user -> {
-                                user.changeRole(Role.ADMIN, null, Instant.now(clock));
-                                log.info(
-                                        "Conta {} promovida a ADMIN por estar em"
-                                                + " fos.auth.owner-emails",
-                                        user.getId());
-                            });
+                    .forEach(user -> {
+                        user.changeRole(Role.ADMIN, null, Instant.now(clock));
+                        log.info(
+                                "Conta {} promovida a ADMIN por estar em"
+                                        + " fos.auth.owner-emails",
+                                user.getId());
+                    });
         }
     }
 

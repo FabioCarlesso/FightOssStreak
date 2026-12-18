@@ -77,17 +77,15 @@ class SecurityConfig {
                 .requestCache(cache -> cache.disable())
                 .logout(logout -> logout.disable())
                 .authorizeHttpRequests(SecurityConfig::rotas)
-                .exceptionHandling(
-                        handling ->
-                                handling.authenticationEntryPoint(
-                                        (request, response, exception) ->
-                                                write(
-                                                        objectMapper,
-                                                        response,
-                                                        HttpServletResponse.SC_UNAUTHORIZED,
-                                                        "token_invalido",
-                                                        "Token do app ausente, vencido ou"
-                                                                + " revogado. Entre de novo.")))
+                .exceptionHandling(handling ->
+                        handling.authenticationEntryPoint((request, response, exception) ->
+                                write(
+                                        objectMapper,
+                                        response,
+                                        HttpServletResponse.SC_UNAUTHORIZED,
+                                        "token_invalido",
+                                        "Token do app ausente, vencido ou"
+                                                + " revogado. Entre de novo.")))
                 .addFilterBefore(
                         new BearerTokenFilter(mobileTokens, objectMapper),
                         AnonymousAuthenticationFilter.class);
@@ -117,104 +115,87 @@ class SecurityConfig {
                 // está aberto (#81). `maximumSessions(-1)` não limita nada — é o que registra o
                 // `ConcurrentSessionFilter`, sem o qual marcar uma sessão como expirada não teria
                 // efeito nenhum na requisição seguinte dela.
-                .sessionManagement(
-                        session ->
-                                session.maximumSessions(-1)
-                                        .sessionRegistry(sessionRegistry)
-                                        .expiredSessionStrategy(
-                                                event ->
-                                                        write(
-                                                                objectMapper,
-                                                                event.getResponse(),
-                                                                HttpServletResponse.SC_UNAUTHORIZED,
-                                                                "sessao_encerrada",
-                                                                "Esta sessão foi encerrada. Entre"
-                                                                        + " de novo.")))
-                .csrf(
-                        csrf ->
-                                csrf.csrfTokenRepository(
-                                                CookieCsrfTokenRepository.withHttpOnlyFalse())
-                                        .csrfTokenRequestHandler(csrfHandler)
-                                        // A coleta de uso (#84) é a única escrita fora do CSRF, e
-                                        // por um motivo e não por conveniência: a primeira coisa
-                                        // que o app faz é registrar o acesso à landing, ANTES de
-                                        // qualquer resposta ter deixado o cookie de token — o
-                                        // primeiro evento de toda visita morreria em 403. E não há
-                                        // o que proteger: o endpoint não lê nem muda estado de
-                                        // conta nenhuma, e já aceita requisição sem sessão de
-                                        // qualquer origem. Forjá-lo suja a métrica de quem forjou,
-                                        // que é o que o freio por chave de visita limita.
-                                        .ignoringRequestMatchers("/api/telemetria/**")
-                                        // O login do app mobile (#139, D68) não tem cookie nem
-                                        // sessão a proteger: devolve o token no corpo, que outra
-                                        // origem não lê. Requisição COM `Authorization` nem chega
-                                        // a esta cadeia — ver mobileFilterChain.
-                                        .ignoringRequestMatchers("/api/mobile/auth/**"))
-                .exceptionHandling(
-                        handling ->
-                                handling.authenticationEntryPoint(
-                                                (request, response, exception) ->
-                                                        write(
-                                                                objectMapper,
-                                                                response,
-                                                                HttpServletResponse.SC_UNAUTHORIZED,
-                                                                "nao_autenticado",
-                                                                "Requisição sem sessão"
-                                                                        + " autenticada."))
-                                        // Sem isto o 403 do filtro de CSRF sai no corpo padrão do
-                                        // Boot ({timestamp, status, error, path}), que não tem
-                                        // `message` e traz "Forbidden" onde o cliente lê o código.
-                                        // A tela mostrava um "403" pelado justamente quando dá
-                                        // para dizer o que fazer: recarregar e repetir.
-                                        .accessDeniedHandler(
-                                                (request, response, exception) ->
-                                                        write(
-                                                                objectMapper,
-                                                                response,
-                                                                HttpServletResponse.SC_FORBIDDEN,
-                                                                exception instanceof CsrfException
-                                                                        ? "csrf_invalido"
-                                                                        : "acesso_negado",
-                                                                exception instanceof CsrfException
-                                                                        ? "Token de proteção contra"
-                                                                                + " CSRF ausente ou"
-                                                                                + " vencido. Recarregue"
-                                                                                + " a página e tente de"
-                                                                                + " novo."
-                                                                        : "Requisição recusada.")))
-                .logout(
-                        logout ->
-                                logout.logoutUrl("/api/logout")
-                                        .deleteCookies("JSESSIONID")
-                                        .logoutSuccessHandler(
-                                                (request, response, authentication) ->
-                                                        response.setStatus(
-                                                                HttpServletResponse
-                                                                        .SC_NO_CONTENT)));
+                .sessionManagement(session ->
+                        session.maximumSessions(-1)
+                                .sessionRegistry(sessionRegistry)
+                                .expiredSessionStrategy(event ->
+                                        write(
+                                                objectMapper,
+                                                event.getResponse(),
+                                                HttpServletResponse.SC_UNAUTHORIZED,
+                                                "sessao_encerrada",
+                                                "Esta sessão foi encerrada. Entre" + " de novo.")))
+                .csrf(csrf ->
+                        csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                                .csrfTokenRequestHandler(csrfHandler)
+                                // A coleta de uso (#84) é a única escrita fora do CSRF, e
+                                // por um motivo e não por conveniência: a primeira coisa
+                                // que o app faz é registrar o acesso à landing, ANTES de
+                                // qualquer resposta ter deixado o cookie de token — o
+                                // primeiro evento de toda visita morreria em 403. E não há
+                                // o que proteger: o endpoint não lê nem muda estado de
+                                // conta nenhuma, e já aceita requisição sem sessão de
+                                // qualquer origem. Forjá-lo suja a métrica de quem forjou,
+                                // que é o que o freio por chave de visita limita.
+                                .ignoringRequestMatchers("/api/telemetria/**")
+                                // O login do app mobile (#139, D68) não tem cookie nem
+                                // sessão a proteger: devolve o token no corpo, que outra
+                                // origem não lê. Requisição COM `Authorization` nem chega
+                                // a esta cadeia — ver mobileFilterChain.
+                                .ignoringRequestMatchers("/api/mobile/auth/**"))
+                .exceptionHandling(handling ->
+                        handling.authenticationEntryPoint((request, response, exception) ->
+                                        write(
+                                                objectMapper,
+                                                response,
+                                                HttpServletResponse.SC_UNAUTHORIZED,
+                                                "nao_autenticado",
+                                                "Requisição sem sessão" + " autenticada."))
+                                // Sem isto o 403 do filtro de CSRF sai no corpo padrão do
+                                // Boot ({timestamp, status, error, path}), que não tem
+                                // `message` e traz "Forbidden" onde o cliente lê o código.
+                                // A tela mostrava um "403" pelado justamente quando dá
+                                // para dizer o que fazer: recarregar e repetir.
+                                .accessDeniedHandler((request, response, exception) ->
+                                        write(
+                                                objectMapper,
+                                                response,
+                                                HttpServletResponse.SC_FORBIDDEN,
+                                                exception instanceof CsrfException
+                                                        ? "csrf_invalido"
+                                                        : "acesso_negado",
+                                                exception instanceof CsrfException
+                                                        ? "Token de proteção contra"
+                                                                + " CSRF ausente ou"
+                                                                + " vencido. Recarregue"
+                                                                + " a página e tente de"
+                                                                + " novo."
+                                                        : "Requisição recusada.")))
+                .logout(logout ->
+                        logout.logoutUrl("/api/logout")
+                                .deleteCookies("JSESSIONID")
+                                .logoutSuccessHandler((request, response, authentication) ->
+                                        response.setStatus(HttpServletResponse.SC_NO_CONTENT)));
 
         // Sem provedor configurado não existe ClientRegistrationRepository, e ligar o oauth2Login
         // aqui derrubaria a subida da aplicação. É o que faz `./mvnw test` e o dev rodarem sem
         // nenhum segredo.
         ClientRegistrationRepository registrations = clientRegistrations.getIfAvailable();
         if (registrations != null) {
-            http.oauth2Login(
-                    login ->
-                            login.authorizationEndpoint(
-                                            endpoint ->
-                                                    endpoint.baseUri("/api/oauth2/authorization"))
-                                    .redirectionEndpoint(
-                                            endpoint ->
-                                                    endpoint.baseUri("/api/login/oauth2/code/*"))
-                                    // Os DOIS, e não um: o Spring escolhe pelo escopo pedido.
-                                    // `openid` (Google) vai para o oidcUserService; sem ele
-                                    // (Facebook), para o userService. Registrar só um faz o login
-                                    // do outro autenticar sem criar conta — e o app responder 401
-                                    // para sempre, sem erro nenhum no log.
-                                    .userInfoEndpoint(
-                                            endpoint ->
-                                                    endpoint.userService(oauth2UserService)
-                                                            .oidcUserService(oidcUserService))
-                                    .defaultSuccessUrl(AFTER_LOGIN, true));
+            http.oauth2Login(login ->
+                    login.authorizationEndpoint(
+                                    endpoint -> endpoint.baseUri("/api/oauth2/authorization"))
+                            .redirectionEndpoint(
+                                    endpoint -> endpoint.baseUri("/api/login/oauth2/code/*"))
+                            // Os DOIS, e não um: o Spring escolhe pelo escopo pedido.
+                            // `openid` (Google) vai para o oidcUserService; sem ele
+                            // (Facebook), para o userService. Registrar só um faz o login
+                            // do outro autenticar sem criar conta — e o app responder 401
+                            // para sempre, sem erro nenhum no log.
+                            .userInfoEndpoint(endpoint ->
+                                    endpoint.userService(oauth2UserService)
+                                            .oidcUserService(oidcUserService))
+                            .defaultSuccessUrl(AFTER_LOGIN, true));
         }
 
         return http.build();

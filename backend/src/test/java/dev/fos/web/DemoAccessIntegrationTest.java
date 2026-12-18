@@ -406,10 +406,8 @@ class DemoAccessIntegrationTest {
                                                 // que o CurrentUserProvider lê.
                                                 .clientRegistration(
                                                         ApiIntegrationTest.TEST_REGISTRATION)
-                                                .attributes(
-                                                        attributes ->
-                                                                attributes.put(
-                                                                        "sub", "modelo-sub")))
+                                                .attributes(attributes ->
+                                                        attributes.put("sub", "modelo-sub")))
                                 .with(csrf()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").value("sessao_existente"));

@@ -525,17 +525,14 @@ public class PasswordAccessService {
         LoginToken token =
                 tokens.findByTokenHash(hash(rawToken))
                         .filter(t -> t.consume(LoginTokenPurpose.REDEFINICAO, now))
-                        .orElseThrow(
-                                () ->
-                                        new IllegalArgumentException(
-                                                "Este link de redefinição não vale mais. Peça"
-                                                        + " outro."));
+                        .orElseThrow(() ->
+                                new IllegalArgumentException(
+                                        "Este link de redefinição não vale mais. Peça"
+                                                + " outro."));
         UserIdentity identity =
                 identidadeDeSenha(token.getUserId())
-                        .orElseThrow(
-                                () ->
-                                        new IllegalArgumentException(
-                                                "Esta conta não entra por senha."));
+                        .orElseThrow(() ->
+                                new IllegalArgumentException("Esta conta não entra por senha."));
         PasswordPolicy.check(rawPassword, identity.getEmail());
         trocarSenha(identity, encoder.encode(rawPassword), now);
         invalidarPendentes(token.getUserId(), now);
@@ -559,11 +556,10 @@ public class PasswordAccessService {
         return identities
                 .findByProviderAndProviderSubject(
                         PasswordAuthenticationToken.PROVIDER, Emails.normalize(email))
-                .map(
-                        identity ->
-                                identities.findByUserId(identity.getUserId()).stream()
-                                        .map(UserIdentity::getProviderSubject)
-                                        .toList())
+                .map(identity ->
+                        identities.findByUserId(identity.getUserId()).stream()
+                                .map(UserIdentity::getProviderSubject)
+                                .toList())
                 .orElseGet(List::of);
     }
 
@@ -602,9 +598,8 @@ public class PasswordAccessService {
     /** A identidade de senha de uma conta, se ela tiver uma. */
     private Optional<UserIdentity> identidadeDeSenha(Long userId) {
         return identities.findByUserId(userId).stream()
-                .filter(
-                        identity ->
-                                PasswordAuthenticationToken.PROVIDER.equals(identity.getProvider()))
+                .filter(identity ->
+                        PasswordAuthenticationToken.PROVIDER.equals(identity.getProvider()))
                 .findFirst();
     }
 

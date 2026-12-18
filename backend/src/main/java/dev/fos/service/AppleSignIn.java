@@ -133,19 +133,15 @@ public class AppleSignIn {
                     e.getClass().getSimpleName());
             return;
         }
-        refresh.ifPresent(
-                value -> {
-                    Instant now = Instant.now(clock);
-                    AppleCredential credential =
-                            credentials
-                                    .findByIdentityId(identity.getId())
-                                    .orElseGet(
-                                            () ->
-                                                    new AppleCredential(
-                                                            identity.getId(), value, now));
-                    credential.replaceWith(value, now);
-                    credentials.save(credential);
-                });
+        refresh.ifPresent(value -> {
+            Instant now = Instant.now(clock);
+            AppleCredential credential =
+                    credentials
+                            .findByIdentityId(identity.getId())
+                            .orElseGet(() -> new AppleCredential(identity.getId(), value, now));
+            credential.replaceWith(value, now);
+            credentials.save(credential);
+        });
     }
 
     /**

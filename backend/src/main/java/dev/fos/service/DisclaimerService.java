@@ -30,20 +30,18 @@ public class DisclaimerService {
     public ActivityDtos.DisclaimerStatus status(Long userId) {
         return repository
                 .findFirstByUserIdAndVersionOrderByAcceptedAtDesc(userId, currentVersion)
-                .map(
-                        acceptance ->
-                                new ActivityDtos.DisclaimerStatus(
-                                        true,
-                                        acceptance.getVersion(),
-                                        currentVersion,
-                                        CurriculumQueryService.SHORT_SAFETY_NOTICE))
-                .orElseGet(
-                        () ->
-                                new ActivityDtos.DisclaimerStatus(
-                                        false,
-                                        null,
-                                        currentVersion,
-                                        CurriculumQueryService.SHORT_SAFETY_NOTICE));
+                .map(acceptance ->
+                        new ActivityDtos.DisclaimerStatus(
+                                true,
+                                acceptance.getVersion(),
+                                currentVersion,
+                                CurriculumQueryService.SHORT_SAFETY_NOTICE))
+                .orElseGet(() ->
+                        new ActivityDtos.DisclaimerStatus(
+                                false,
+                                null,
+                                currentVersion,
+                                CurriculumQueryService.SHORT_SAFETY_NOTICE));
     }
 
     @Transactional

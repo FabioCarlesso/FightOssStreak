@@ -160,18 +160,16 @@ public class SiteHealthService {
         }
 
         List<AdminHealthDtos.RouteHealth> rotas = new ArrayList<>(totais.size());
-        totais.forEach(
-                (path, soma) ->
-                        rotas.add(
-                                new AdminHealthDtos.RouteHealth(
-                                        path,
-                                        soma[0],
-                                        soma[1],
-                                        soma[0] == 0 ? 0 : umaCasa(soma[1] * 100.0 / soma[0]),
-                                        HttpStats.percentil(
-                                                histogramas.get(path), HttpStats.PERCENTIL),
-                                        soma[0] == 0 ? 0 : Math.round((double) soma[2] / soma[0]),
-                                        soma[3])));
+        totais.forEach((path, soma) ->
+                rotas.add(
+                        new AdminHealthDtos.RouteHealth(
+                                path,
+                                soma[0],
+                                soma[1],
+                                soma[0] == 0 ? 0 : umaCasa(soma[1] * 100.0 / soma[0]),
+                                HttpStats.percentil(histogramas.get(path), HttpStats.PERCENTIL),
+                                soma[0] == 0 ? 0 : Math.round((double) soma[2] / soma[0]),
+                                soma[3])));
         return rotas;
     }
 
@@ -214,9 +212,8 @@ public class SiteHealthService {
                 // A faixa de cima vem como 0 (`acima de 2500 ms`) e é a MAIS lenta de todas:
                 // ordenar pelo número cru a mandaria para o fim da lista.
                 .sorted(
-                        Comparator.comparingLong(
-                                        (AdminHealthDtos.RouteHealth rota) ->
-                                                rota.p95Ms() == 0 ? Long.MAX_VALUE : rota.p95Ms())
+                        Comparator.comparingLong((AdminHealthDtos.RouteHealth rota) ->
+                                        rota.p95Ms() == 0 ? Long.MAX_VALUE : rota.p95Ms())
                                 .reversed()
                                 .thenComparing(
                                         Comparator.comparingLong(AdminHealthDtos.RouteHealth::avgMs)
@@ -228,10 +225,8 @@ public class SiteHealthService {
 
     private List<AdminHealthDtos.StartView> subidas() {
         return starts.findByOrderByStartedAtDesc(PageRequest.of(0, SUBIDAS)).stream()
-                .map(
-                        (AppStart subida) ->
-                                new AdminHealthDtos.StartView(
-                                        subida.getStartedAt(), subida.getProfiles()))
+                .map((AppStart subida) ->
+                        new AdminHealthDtos.StartView(subida.getStartedAt(), subida.getProfiles()))
                 .toList();
     }
 

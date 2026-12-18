@@ -70,11 +70,10 @@ class ProviderLoginIntegrationTest {
         UserIdentity identity =
                 identities
                         .findByProviderAndProviderSubject("google", "google-sub-1")
-                        .orElseThrow(
-                                () ->
-                                        new AssertionError(
-                                                "o login não gravou a identidade — é exatamente o"
-                                                        + " defeito que quebrou produção"));
+                        .orElseThrow(() ->
+                                new AssertionError(
+                                        "o login não gravou a identidade — é exatamente o"
+                                                + " defeito que quebrou produção"));
         assertThat(identity.getEmail()).isEqualTo("novato@example.test");
         assertThat(identity.isEmailVerified()).isTrue();
         assertThat(identity.getDisplayName()).isEqualTo("Novato");

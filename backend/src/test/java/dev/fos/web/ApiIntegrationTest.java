@@ -84,10 +84,8 @@ class ApiIntegrationTest {
                             get("/").with(
                                             oauth2Login()
                                                     .clientRegistration(TEST_REGISTRATION)
-                                                    .attributes(
-                                                            attributes ->
-                                                                    attributes.put(
-                                                                            "sub", TEST_SUBJECT)))
+                                                    .attributes(attributes ->
+                                                            attributes.put("sub", TEST_SUBJECT)))
                                     .with(csrf()));
         }
     }
