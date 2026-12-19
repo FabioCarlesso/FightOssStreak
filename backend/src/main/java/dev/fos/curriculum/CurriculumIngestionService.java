@@ -143,19 +143,17 @@ public class CurriculumIngestionService {
     private CurriculumModule upsertModule(CurriculumSource.Module source, int orderIndex) {
         return moduleRepository
                 .findByCode(source.code())
-                .map(
-                        existing -> {
-                            existing.update(source.title(), source.summary(), orderIndex);
-                            return moduleRepository.save(existing);
-                        })
-                .orElseGet(
-                        () ->
-                                moduleRepository.save(
-                                        new CurriculumModule(
-                                                source.code(),
-                                                source.title(),
-                                                source.summary(),
-                                                orderIndex)));
+                .map(existing -> {
+                    existing.update(source.title(), source.summary(), orderIndex);
+                    return moduleRepository.save(existing);
+                })
+                .orElseGet(() ->
+                        moduleRepository.save(
+                                new CurriculumModule(
+                                        source.code(),
+                                        source.title(),
+                                        source.summary(),
+                                        orderIndex)));
     }
 
     private Node upsertNode(CurriculumModule module, CurriculumSource.NodeSpec spec) {
@@ -166,32 +164,30 @@ public class CurriculumIngestionService {
 
         return nodeRepository
                 .findByCode(spec.code())
-                .map(
-                        existing -> {
-                            existing.update(
-                                    module,
-                                    spec.title(),
-                                    belt,
-                                    spec.concept(),
-                                    spec.order(),
-                                    rule,
-                                    video,
-                                    extras);
-                            return nodeRepository.save(existing);
-                        })
-                .orElseGet(
-                        () ->
-                                nodeRepository.save(
-                                        new Node(
-                                                module,
-                                                spec.code(),
-                                                spec.title(),
-                                                belt,
-                                                spec.concept(),
-                                                spec.order(),
-                                                rule,
-                                                video,
-                                                extras)));
+                .map(existing -> {
+                    existing.update(
+                            module,
+                            spec.title(),
+                            belt,
+                            spec.concept(),
+                            spec.order(),
+                            rule,
+                            video,
+                            extras);
+                    return nodeRepository.save(existing);
+                })
+                .orElseGet(() ->
+                        nodeRepository.save(
+                                new Node(
+                                        module,
+                                        spec.code(),
+                                        spec.title(),
+                                        belt,
+                                        spec.concept(),
+                                        spec.order(),
+                                        rule,
+                                        video,
+                                        extras)));
     }
 
     private void linkPrereqs(List<CurriculumSource.Module> modules, Map<String, Node> nodesByCode) {

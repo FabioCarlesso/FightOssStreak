@@ -82,19 +82,13 @@ class OAuth2ProviderConfig {
         @Override
         public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
             return KNOWN.stream()
-                    .map(
-                            id ->
-                                    new Provider(
-                                            context.getEnvironment()
-                                                    .getProperty(
-                                                            "fos.auth.providers."
-                                                                    + id
-                                                                    + ".client-id"),
-                                            context.getEnvironment()
-                                                    .getProperty(
-                                                            "fos.auth.providers."
-                                                                    + id
-                                                                    + ".client-secret")))
+                    .map(id ->
+                            new Provider(
+                                    context.getEnvironment()
+                                            .getProperty("fos.auth.providers." + id + ".client-id"),
+                                    context.getEnvironment()
+                                            .getProperty(
+                                                    "fos.auth.providers." + id + ".client-secret")))
                     .anyMatch(Provider::isConfigured);
         }
     }

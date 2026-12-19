@@ -72,10 +72,9 @@ public class DemoController {
         currentUser
                 .findCurrentUser()
                 .filter(usuario -> !usuario.isDemo())
-                .ifPresent(
-                        usuario -> {
-                            throw DemoUnavailableException.alreadySignedIn();
-                        });
+                .ifPresent(usuario -> {
+                    throw DemoUnavailableException.alreadySignedIn();
+                });
 
         // ClientIp, e não getRemoteAddr(): atrás do nginx o segundo é o que o cliente escreveu no
         // X-Forwarded-For, e um endereço novo por requisição zerava o freio por IP daqui (#77).

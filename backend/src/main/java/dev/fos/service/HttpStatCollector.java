@@ -230,35 +230,26 @@ public class HttpStatCollector {
 
         try {
             List<HttpStatHourly> linhas = new ArrayList<>(numeros.size());
-            numeros.forEach(
-                    (chave, valores) -> {
-                        long[] histograma = histogramas.get(chave);
-                        HttpStatHourly linha =
-                                repository
-                                        .findByHourStartAndPath(chave.hora(), chave.path())
-                                        .orElse(null);
-                        if (linha == null) {
-                            linhas.add(
-                                    new HttpStatHourly(
-                                            chave.hora(),
-                                            chave.path(),
-                                            valores[0],
-                                            valores[1],
-                                            valores[2],
-                                            valores[3],
-                                            valores[4],
-                                            histograma));
-                            return;
-                        }
-                        linha.somar(
-                                valores[0],
-                                valores[1],
-                                valores[2],
-                                valores[3],
-                                valores[4],
-                                histograma);
-                        linhas.add(linha);
-                    });
+            numeros.forEach((chave, valores) -> {
+                long[] histograma = histogramas.get(chave);
+                HttpStatHourly linha =
+                        repository.findByHourStartAndPath(chave.hora(), chave.path()).orElse(null);
+                if (linha == null) {
+                    linhas.add(
+                            new HttpStatHourly(
+                                    chave.hora(),
+                                    chave.path(),
+                                    valores[0],
+                                    valores[1],
+                                    valores[2],
+                                    valores[3],
+                                    valores[4],
+                                    histograma));
+                    return;
+                }
+                linha.somar(valores[0], valores[1], valores[2], valores[3], valores[4], histograma);
+                linhas.add(linha);
+            });
             repository.saveAll(linhas);
             return linhas.size();
         } catch (RuntimeException falha) {
@@ -274,20 +265,19 @@ public class HttpStatCollector {
      * um acumulado novo para a mesma (hora, rota), e sobrescrevê-lo trocaria uma perda por outra.
      */
     private void devolverAoBuffer(Map<Chave, long[]> numeros, Map<Chave, long[]> histogramas) {
-        numeros.forEach(
-                (chave, valores) -> {
-                    Acumulado destino = buffer.computeIfAbsent(chave, ignorado -> new Acumulado());
-                    synchronized (destino) {
-                        destino.requests += valores[0];
-                        destino.clientErrors += valores[1];
-                        destino.serverErrors += valores[2];
-                        destino.totalMs += valores[3];
-                        destino.maxMs = Math.max(destino.maxMs, valores[4]);
-                        long[] histograma = histogramas.get(chave);
-                        for (int i = 0; i < histograma.length; i++) {
-                            destino.histograma[i] += histograma[i];
-                        }
-                    }
-                });
+        numeros.forEach((chave, valores) -> {
+            Acumulado destino = buffer.computeIfAbsent(chave, ignorado -> new Acumulado());
+            synchronized (destino) {
+                destino.requests += valores[0];
+                destino.clientErrors += valores[1];
+                destino.serverErrors += valores[2];
+                destino.totalMs += valores[3];
+                destino.maxMs = Math.max(destino.maxMs, valores[4]);
+                long[] histograma = histogramas.get(chave);
+                for (int i = 0; i < histograma.length; i++) {
+                    destino.histograma[i] += histograma[i];
+                }
+            }
+        });
     }
 }

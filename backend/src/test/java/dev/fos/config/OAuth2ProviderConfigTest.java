@@ -38,12 +38,10 @@ class OAuth2ProviderConfigTest {
     @Test
     @DisplayName("credencial pela metade não registra o provedor")
     void halfCredentialsAreIgnored() {
-        assertThatThrownBy(
-                        () ->
-                                config.clientRegistrationRepository(
-                                        properties(
-                                                new Provider("só-o-id", null),
-                                                new Provider(null, null))))
+        assertThatThrownBy(() ->
+                        config.clientRegistrationRepository(
+                                properties(
+                                        new Provider("só-o-id", null), new Provider(null, null))))
                 // Nenhum provedor válido: a lista vazia é recusada pelo próprio repositório do
                 // Spring. O caso de "nenhum provedor" de verdade nem chega aqui — a condição do
                 // bean é quem impede (ver AnyProviderConfigured).

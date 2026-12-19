@@ -72,12 +72,11 @@ class DiaryIntegrationTest {
                                             oauth2Login()
                                                     .clientRegistration(
                                                             ApiIntegrationTest.TEST_REGISTRATION)
-                                                    .attributes(
-                                                            attributes ->
-                                                                    attributes.put(
-                                                                            "sub",
-                                                                            ApiIntegrationTest
-                                                                                    .TEST_SUBJECT)))
+                                                    .attributes(attributes ->
+                                                            attributes.put(
+                                                                    "sub",
+                                                                    ApiIntegrationTest
+                                                                            .TEST_SUBJECT)))
                                     .with(csrf()));
         }
     }
@@ -262,10 +261,8 @@ class DiaryIntegrationTest {
         List<DrillLog> vinculados = drills.findByUserIdAndSessionIdOrderByIdAsc(SEEDED_USER_ID, id);
         assertThat(vinculados)
                 .singleElement()
-                .satisfies(
-                        drill ->
-                                assertThat(drill.getDrilledOn())
-                                        .isEqualTo(LocalDate.of(2026, 8, 14)));
+                .satisfies(drill ->
+                        assertThat(drill.getDrilledOn()).isEqualTo(LocalDate.of(2026, 8, 14)));
 
         // O dia 16 deixou de existir para todo mundo ao mesmo tempo, que é o ponto.
         mockMvc.perform(get("/api/sessoes"))

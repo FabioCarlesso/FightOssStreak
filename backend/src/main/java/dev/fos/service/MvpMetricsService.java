@@ -143,9 +143,8 @@ public class MvpMetricsService {
         return progressRepository.findByIdUserId(userId).stream()
                 .filter(progress -> progress.getStatus() == ProgressStatus.COMPLETED)
                 .map(UserProgress::getCompletedAt)
-                .filter(
-                        completedAt ->
-                                completedAt != null && inWindow(completedAt, windowStart, today))
+                .filter(completedAt ->
+                        completedAt != null && inWindow(completedAt, windowStart, today))
                 .count();
     }
 

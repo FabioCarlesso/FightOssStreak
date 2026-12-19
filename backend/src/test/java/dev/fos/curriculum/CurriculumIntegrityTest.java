@@ -85,10 +85,9 @@ class CurriculumIntegrityTest {
     void halfGuardLinksItsNodes() {
         Map<String, List<String>> nodesByPosition =
                 byCode().values().stream()
-                        .flatMap(
-                                node ->
-                                        node.positions().stream()
-                                                .map(position -> Map.entry(position, node.code())))
+                        .flatMap(node ->
+                                node.positions().stream()
+                                        .map(position -> Map.entry(position, node.code())))
                         .collect(
                                 Collectors.groupingBy(
                                         Map.Entry::getKey,
@@ -114,11 +113,10 @@ class CurriculumIntegrityTest {
     @Test
     @DisplayName("o validador rejeita código de posição duplicado (#194)")
     void rejectsDuplicatePositionCode() {
-        assertThatThrownBy(
-                        () ->
-                                validator.validate(
-                                        List.of(moduleWithTaxonomy(List.of(), List.of())),
-                                        List.of(position("MONTADA"), position("MONTADA"))))
+        assertThatThrownBy(() ->
+                        validator.validate(
+                                List.of(moduleWithTaxonomy(List.of(), List.of())),
+                                List.of(position("MONTADA"), position("MONTADA"))))
                 .isInstanceOf(CurriculumException.class)
                 .hasMessageContaining("Código de posição duplicado: MONTADA");
     }
@@ -191,11 +189,9 @@ class CurriculumIntegrityTest {
                 new CurriculumSource.PositionSpec(
                         "VOO", "Voo", List.of(), "AR", "NEUTRA", IDENTIFY);
 
-        assertThatThrownBy(
-                        () ->
-                                validator.validate(
-                                        List.of(moduleWithTaxonomy(List.of(), List.of())),
-                                        List.of(voando)))
+        assertThatThrownBy(() ->
+                        validator.validate(
+                                List.of(moduleWithTaxonomy(List.of(), List.of())), List.of(voando)))
                 .isInstanceOf(CurriculumException.class)
                 .hasMessageContaining("família inválida 'AR'");
     }
@@ -344,24 +340,21 @@ class CurriculumIntegrityTest {
         assertThat(byCode().values())
                 .filteredOn(node -> node.video() != null)
                 .isNotEmpty()
-                .allSatisfy(
-                        node -> {
-                            CurriculumSource.VideoSpec video = node.video();
-                            assertThat(video.youtubeId())
-                                    .as("id de vídeo de %s", node.code())
-                                    .matches(CurriculumValidator.YOUTUBE_ID_REGEX);
-                            assertThat(video.title())
-                                    .as("título do vídeo de %s", node.code())
-                                    .isNotBlank();
-                            assertThat(video.channel())
-                                    .as("canal do vídeo de %s", node.code())
-                                    .isNotBlank();
-                            if (video.startSeconds() != null) {
-                                assertThat(video.startSeconds())
-                                        .as("startSeconds de %s", node.code())
-                                        .isNotNegative();
-                            }
-                        });
+                .allSatisfy(node -> {
+                    CurriculumSource.VideoSpec video = node.video();
+                    assertThat(video.youtubeId())
+                            .as("id de vídeo de %s", node.code())
+                            .matches(CurriculumValidator.YOUTUBE_ID_REGEX);
+                    assertThat(video.title()).as("título do vídeo de %s", node.code()).isNotBlank();
+                    assertThat(video.channel())
+                            .as("canal do vídeo de %s", node.code())
+                            .isNotBlank();
+                    if (video.startSeconds() != null) {
+                        assertThat(video.startSeconds())
+                                .as("startSeconds de %s", node.code())
+                                .isNotNegative();
+                    }
+                });
     }
 
     @Test
@@ -420,18 +413,13 @@ class CurriculumIntegrityTest {
     @Test
     @DisplayName("o validador aceita conceito com até 3 parágrafos, e conceito de bloco único")
     void acceptsConceptWithUpToThreeParagraphs() {
-        assertThatCode(
-                        () ->
-                                validator.validate(
-                                        List.of(
-                                                moduleWithConcept(
-                                                        "primeiro\n\nsegundo\n\nterceiro"))))
+        assertThatCode(() ->
+                        validator.validate(
+                                List.of(moduleWithConcept("primeiro\n\nsegundo\n\nterceiro"))))
                 .doesNotThrowAnyException();
 
-        assertThatCode(
-                        () ->
-                                validator.validate(
-                                        List.of(moduleWithConcept("bloco único, sem quebra"))))
+        assertThatCode(() ->
+                        validator.validate(List.of(moduleWithConcept("bloco único, sem quebra"))))
                 .doesNotThrowAnyException();
     }
 
@@ -443,44 +431,34 @@ class CurriculumIntegrityTest {
         // "MX" não está em CONCEPT_LENGTH_CURATED_MODULES (hoje M0-M8, o currículo inteiro), então
         // um conceito curto demais nesse módulo sintético não quebra validate() — é o
         // comportamento esperado para um módulo futuro ainda não escrito no padrão.
-        assertThatCode(
-                        () ->
-                                validator.validate(
-                                        List.of(moduleWithConcept("curto demais, de propósito"))))
+        assertThatCode(() ->
+                        validator.validate(
+                                List.of(moduleWithConcept("curto demais, de propósito"))))
                 .doesNotThrowAnyException();
     }
 
     @Test
     @DisplayName("a faixa de tamanho do conceito é aplicada de verdade para M0 e M1 (D42)")
     void conceptLengthGuardAppliesToCuratedModules() {
-        assertThatThrownBy(
-                        () ->
-                                validator.validate(
-                                        List.of(
-                                                moduleWithConceptAndCode(
-                                                        "M0",
-                                                        "M0.1",
-                                                        "curto demais, de propósito"))))
+        assertThatThrownBy(() ->
+                        validator.validate(
+                                List.of(
+                                        moduleWithConceptAndCode(
+                                                "M0", "M0.1", "curto demais, de propósito"))))
                 .isInstanceOf(CurriculumException.class)
                 .hasMessageContaining("fora da faixa de 450 a 900");
 
-        assertThatThrownBy(
-                        () ->
-                                validator.validate(
-                                        List.of(
-                                                moduleWithConceptAndCode(
-                                                        "M1",
-                                                        "M1.1",
-                                                        "curto demais, de propósito"))))
+        assertThatThrownBy(() ->
+                        validator.validate(
+                                List.of(
+                                        moduleWithConceptAndCode(
+                                                "M1", "M1.1", "curto demais, de propósito"))))
                 .isInstanceOf(CurriculumException.class)
                 .hasMessageContaining("fora da faixa de 450 a 900");
 
-        assertThatCode(
-                        () ->
-                                validator.validate(
-                                        List.of(
-                                                moduleWithConceptAndCode(
-                                                        "M0", "M0.1", "a".repeat(450)))))
+        assertThatCode(() ->
+                        validator.validate(
+                                List.of(moduleWithConceptAndCode("M0", "M0.1", "a".repeat(450)))))
                 .doesNotThrowAnyException();
     }
 

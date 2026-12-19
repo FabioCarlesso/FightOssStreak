@@ -71,12 +71,11 @@ class GraduationRequirementIntegrationTest {
                                             oauth2Login()
                                                     .clientRegistration(
                                                             ApiIntegrationTest.TEST_REGISTRATION)
-                                                    .attributes(
-                                                            attributes ->
-                                                                    attributes.put(
-                                                                            "sub",
-                                                                            ApiIntegrationTest
-                                                                                    .TEST_SUBJECT)))
+                                                    .attributes(attributes ->
+                                                            attributes.put(
+                                                                    "sub",
+                                                                    ApiIntegrationTest
+                                                                            .TEST_SUBJECT)))
                                     .with(csrf()));
         }
     }
@@ -349,12 +348,11 @@ class GraduationRequirementIntegrationTest {
         UserProgress registro =
                 progresso
                         .findById(chave)
-                        .orElseGet(
-                                () ->
-                                        new UserProgress(
-                                                chave,
-                                                ProgressStatus.COMPLETED,
-                                                Instant.parse("2026-08-16T10:00:00Z")));
+                        .orElseGet(() ->
+                                new UserProgress(
+                                        chave,
+                                        ProgressStatus.COMPLETED,
+                                        Instant.parse("2026-08-16T10:00:00Z")));
         registro.setStatus(ProgressStatus.COMPLETED);
         progresso.save(registro);
     }

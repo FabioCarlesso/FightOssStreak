@@ -123,11 +123,10 @@ class MobileTokensConcorrenciaTest {
         for (int i = 0; i < THREADS; i++) {
             Callable<Optional<Long>> tarefa = i == 0 ? primeira : demais;
             futuros.add(
-                    pool.submit(
-                            () -> {
-                                largada.await(5, TimeUnit.SECONDS);
-                                return tarefa.call();
-                            }));
+                    pool.submit(() -> {
+                        largada.await(5, TimeUnit.SECONDS);
+                        return tarefa.call();
+                    }));
         }
         List<Optional<Long>> respostas = new ArrayList<>();
         for (Future<Optional<Long>> futuro : futuros) {

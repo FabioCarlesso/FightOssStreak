@@ -39,10 +39,8 @@ final class QuizRotation {
         List<QuizQuestion> ordered =
                 bank.stream()
                         .sorted(
-                                Comparator.comparingLong(
-                                                (QuizQuestion question) ->
-                                                        SplitMix.finalize(
-                                                                question.getPrompt().hashCode()))
+                                Comparator.comparingLong((QuizQuestion question) ->
+                                                SplitMix.finalize(question.getPrompt().hashCode()))
                                         .thenComparing(QuizQuestion::getPrompt))
                         .toList();
 
