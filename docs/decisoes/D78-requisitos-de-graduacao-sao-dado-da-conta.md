@@ -39,6 +39,9 @@ atalho *Continuar* (`nextNodeToResume`) olha primeiro os nós da checklist que e
 ou liberados, e só depois a árvore inteira. Reordenar a agenda pela graduação seria mudar a D56c, e
 fica fora de escopo, porque exige decisão própria e medição antes.
 
+Revisitada na [D80](D80-autoavaliacao-e-grupos-por-grau.md): a checklist passa a ter grupos, o
+requisito ganha autoavaliação, e a home lê um grupo só.
+
 ## Revisar quando
 
 - Se as revisões atendidas caírem abaixo dos 60% de `docs/produto/mvp-web.md` depois da checklist:

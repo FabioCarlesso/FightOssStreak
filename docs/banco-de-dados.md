@@ -31,6 +31,7 @@ dizendo o porquê; este arquivo é só o mapa.
 | `V20__graduacao` | `training_session.attire` (com/sem kimono, anulável) e `graduation_goal` (uma linha por conta) | D75, #193 |
 | `V21__mapa_de_posicoes` | `curriculum_position` e `curriculum_position_alias` (o mapa de posições), `node_position` e `node_alias` (de que posição o nó parte e os apelidos dele): projeção do currículo, nenhum dado de usuário | D76, #194 |
 | `V22__requisitos_de_graduacao` | `graduation_checklist` (uma por conta, só o rótulo), `graduation_requirement` (texto colado, ordem, marcação à mão) e `graduation_requirement_node` (vínculo por código de nó) | D78, #196 |
+| `V23__grupos_e_autoavaliacao` | `graduation_group` (nome, ordem e qual alimenta a home), `group_id` e `self_level` em `graduation_requirement`; a checklist existente vira um grupo só, e `graduation_checklist` é removida | D80, #223 |
 
 ## Regras que valem para toda migration
 

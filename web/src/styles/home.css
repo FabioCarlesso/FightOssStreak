@@ -337,7 +337,14 @@
   border-radius: var(--radius-control);
 }
 
+/* As ações do grupo, separadas das do último requisito (#223). */
+.requirements__group-actions {
+  margin-top: 1rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--border);
+}
+
 .requirements__danger {
-  margin: 1rem 0 0;
+  margin: 0;
   font-size: var(--text-sm);
 }

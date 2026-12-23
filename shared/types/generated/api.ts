@@ -48,6 +48,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/graduacao/requisitos/{id}/nivel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Autoavalia um requisito
+         * @description Não altera status, progresso, agenda de revisão nem streak.
+         */
+        put: operations["setLevel"];
+        post?: never;
+        /** Desfaz a autoavaliação de um requisito */
+        delete: operations["clearLevel"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/graduacao/requisitos/ordem": {
         parameters: {
             query?: never;
@@ -56,8 +77,25 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Reordena a checklist: todos os ids, cada um uma vez */
+        /** Reordena um grupo: todos os ids dele, cada um uma vez */
         put: operations["reorder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/graduacao/requisitos/grupos/{id}/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Escolhe o grupo que a home usa, no lugar do atual */
+        put: operations["useOnHome"];
         post?: never;
         delete?: never;
         options?: never;
@@ -245,7 +283,7 @@ export interface paths {
         put?: never;
         /**
          * Cola a lista da academia: um requisito por linha, acrescentado ao fim
-         * @description Linhas vazias e marcadores (•, -, *, 1., a)) são limpos. Acima do teto de itens ou de tamanho de linha responde 400.
+         * @description Com `groupId`, vai para o grupo; sem ele, cria um grupo com `label`. Linhas vazias e marcadores (•, -, *, 1., a)) são limpos. Acima do teto de itens, de grupos ou de tamanho de linha responde 400.
          */
         post: operations["importText"];
         delete?: never;
@@ -526,10 +564,28 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Edita um requisito: texto, marcação à mão ou nós ligados
+         * Edita um requisito: texto, marcação à mão, nós ligados ou grupo
          * @description Campo ausente fica como está. `nodeCodes` substitui os nós ligados.
          */
         patch: operations["update_1"];
+        trace?: never;
+    };
+    "/api/graduacao/requisitos/grupos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Apaga um grupo e os requisitos dele; nós e progresso não são tocados */
+        delete: operations["deleteGroup"];
+        options?: never;
+        head?: never;
+        /** Renomeia um grupo */
+        patch: operations["renameGroup"];
         trace?: never;
     };
     "/api/streak": {
@@ -652,13 +708,13 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Checklist do próximo grau, com o status de cada requisito
-         * @description O status vem do progresso dos nós ligados; sem nó, da marcação à mão.
+         * Checklist de graduação, por grupo, com o status de cada requisito
+         * @description O status vem do progresso dos nós ligados; sem nó, da marcação à mão. `level` é a autoavaliação, e não altera o status. `label`, `done`, `total` e `nodeCodes` são só do grupo da home.
          */
         get: operations["checklist"];
         put?: never;
         post?: never;
-        /** Apaga a checklist inteira; nós e progresso não são tocados */
+        /** Apaga a checklist inteira, com todos os grupos; nós e progresso não são tocados */
         delete: operations["deleteAll"];
         options?: never;
         head?: never;
@@ -882,12 +938,13 @@ export interface components {
             goal?: components["schemas"]["GoalView"];
             classes?: components["schemas"]["ClassCount"];
         };
-        ReorderRequest: {
-            ids: number[];
+        LevelRequest: {
+            /** @enum {string} */
+            level: "NUNCA_VI" | "MAIS_OU_MENOS" | "ENTENDO" | "APLICO";
         };
         ChecklistView: {
+            groups?: components["schemas"]["RequirementGroupView"][];
             label?: string;
-            items?: components["schemas"]["RequirementView"][];
             /** Format: int32 */
             done?: number;
             /** Format: int32 */
@@ -900,6 +957,17 @@ export interface components {
             /** @enum {string} */
             status?: "LOCKED" | "AVAILABLE" | "IN_PROGRESS" | "COMPLETED";
         };
+        RequirementGroupView: {
+            /** Format: int64 */
+            id?: number;
+            label?: string;
+            onHome?: boolean;
+            items?: components["schemas"]["RequirementView"][];
+            /** Format: int32 */
+            done?: number;
+            /** Format: int32 */
+            total?: number;
+        };
         RequirementView: {
             /** Format: int64 */
             id?: number;
@@ -909,7 +977,14 @@ export interface components {
             /** @enum {string} */
             status?: "PENDENTE" | "EM_ANDAMENTO" | "CONCLUIDO";
             manualDone?: boolean;
+            /** @enum {string} */
+            level?: "NUNCA_VI" | "MAIS_OU_MENOS" | "ENTENDO" | "APLICO";
             nodes?: components["schemas"]["LinkedNodeView"][];
+        };
+        ReorderRequest: {
+            /** Format: int64 */
+            groupId: number;
+            ids: number[];
         };
         /** @description Uma mudança de rota no app. Nada aqui identifica quem navega. */
         EventRequest: {
@@ -1058,6 +1133,8 @@ export interface components {
             nome?: string;
         };
         ImportRequest: {
+            /** Format: int64 */
+            groupId?: number;
             label?: string;
             text: string;
         };
@@ -1162,6 +1239,11 @@ export interface components {
             text?: string;
             manualDone?: boolean;
             nodeCodes?: string[];
+            /** Format: int64 */
+            groupId?: number;
+        };
+        GroupPatch: {
+            label: string;
         };
         HistoryDay: {
             /** Format: date */
@@ -1648,6 +1730,54 @@ export interface operations {
             };
         };
     };
+    setLevel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LevelRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChecklistView"];
+                };
+            };
+        };
+    };
+    clearLevel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChecklistView"];
+                };
+            };
+        };
+    };
     reorder: {
         parameters: {
             query?: never;
@@ -1660,6 +1790,28 @@ export interface operations {
                 "application/json": components["schemas"]["ReorderRequest"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChecklistView"];
+                };
+            };
+        };
+    };
+    useOnHome: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {
@@ -2344,6 +2496,54 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["RequirementPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChecklistView"];
+                };
+            };
+        };
+    };
+    deleteGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChecklistView"];
+                };
+            };
+        };
+    };
+    renameGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupPatch"];
             };
         };
         responses: {

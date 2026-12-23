@@ -111,7 +111,7 @@ beforeEach(() => {
   });
   // O card do próximo grau (#193) fica no fim da home e só aparece com meta configurada.
   apiMock.getGraduation.mockResolvedValue({});
-  apiMock.getRequirements.mockResolvedValue({ items: [], nodeCodes: [] });
+  apiMock.getRequirements.mockResolvedValue({ groups: [], nodeCodes: [] });
   apiMock.getTree.mockResolvedValue({
     modules: [],
     summary: { totalNodes: 46, completedNodes: 0, availableNodes: 1, lockedNodes: 45 },
@@ -486,7 +486,7 @@ describe('atalho "Continuar" na agenda', () => {
         },
       ],
     });
-    apiMock.getRequirements.mockResolvedValue({ items: [], nodeCodes: ['M0.5'] });
+    apiMock.getRequirements.mockResolvedValue({ groups: [], nodeCodes: ['M0.5'] });
     renderEm('/hoje');
 
     expect(
@@ -505,7 +505,7 @@ describe('atalho "Continuar" na agenda', () => {
         { nodeCode: 'M0.2', title: 'Quedas seguras', daysOverdue: 1 },
       ],
     });
-    apiMock.getRequirements.mockResolvedValue({ items: [], nodeCodes: ['M0.2'] });
+    apiMock.getRequirements.mockResolvedValue({ groups: [], nodeCodes: ['M0.2'] });
     renderEm('/hoje');
 
     const marca = await screen.findByText('próximo grau');
@@ -558,7 +558,7 @@ describe('menu principal (#225)', () => {
     await userEvent.click(item);
 
     expect(
-      await screen.findByRole('heading', { name: /requisitos do próximo grau/i }),
+      await screen.findByRole('heading', { name: /requisitos de graduação/i }),
     ).toBeInTheDocument();
     expect(menu.getByRole('link', { name: 'Graduação' })).toHaveAttribute('aria-current', 'page');
     expect(menu.getByRole('link', { name: 'Hoje' })).not.toHaveAttribute('aria-current');

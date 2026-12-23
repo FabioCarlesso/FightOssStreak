@@ -80,15 +80,23 @@ segunda sem a primeira.
   mostra feito, mínimo e quanto falta, e não premia: bater o mínimo não muda cor. A última linha
   lembra que mínimo de aulas não é graduação — quem decide é o professor.
 
-## Requisitos do próximo grau (D78)
+## Requisitos de graduação (D78, D80)
 
 - **A lista é da conta e vem de fora**: a pessoa cola o texto que a academia entregou, um requisito
   por linha. Linhas vazias e marcadores (`•`, `-`, `*`, `1.`, `2)`, `(3)`, `a)`) são limpos; número
-  sem pontuação ("100kg") e decimal ("1.5") são texto. Tetos: 60 requisitos por checklist, 200
+  sem pontuação ("100kg") e decimal ("1.5") são texto. Tetos: 60 requisitos por grupo, 200
   caracteres por linha (recusada com o número da linha, e não cortada) e 8000 no texto colado.
-  Colar de novo **acrescenta** ao fim; o rótulo em branco mantém o atual. Uma checklist por conta.
-  O teto vale sob importações simultâneas: a importação trava a linha da conta antes de contar.
+  Colar em um grupo que existe **acrescenta** ao fim dele. O teto vale sob escritas simultâneas:
+  toda escrita da checklist trava a linha da conta antes.
   Espaço é o do JS (NBSP incluso), e editar o texto normaliza do mesmo jeito que colar.
+- **A lista se divide em grupos**, quase sempre um por grau: até 10 por conta, com nome obrigatório
+  e sem repetir. Mover um requisito o põe no fim do outro grupo, com vínculos e autoavaliação. Um
+  grupo só alimenta a home, escolhido pela pessoa; o primeiro nasce escolhido, e se ele é apagado o
+  primeiro que sobra assume.
+- **A autoavaliação é o que a pessoa diz que sabe**: *Nunca vi · Mais ou menos · Entendo · Aplico*,
+  ou nada, em requisito com e sem nó. Não altera status, progresso, desbloqueio, SRS nem streak, e
+  nada disso a altera. O filtro e as contagens por nível são de tela (`countByLevel`, em
+  `shared/domain`), e "sem avaliação" é uma faixa própria, diferente de "Nunca vi".
 - **A ligação com nós é confirmada pela pessoa**: a sugestão (`suggestTechniques`) pontua as
   palavras do requisito contra título, apelido e posição dos nós, vem desmarcada, e só vira vínculo
   na confirmação. O vínculo guarda o código do nó (D11).
@@ -97,8 +105,8 @@ segunda sem a primeira.
   a marcação à mão, que não conta para requisito com nó — e por isso é **apagada** quando o
   requisito ganha nós: desligar os nós depois não o deixa concluído sozinho. Regra pura `requirementStatus` em
   `shared/domain`, espelhada em `GraduationRequirementService.statusOf` (D17).
-- **Na home**: os nós ligados ganham a marca "próximo grau" na agenda, **sem reordenar** a fila. Sem
-  revisão vencida, o *Continuar* procura primeiro um nó da checklist em andamento, depois liberado,
+- **Na home**: os nós ligados do grupo escolhido ganham a marca "próximo grau" na agenda, **sem reordenar** a fila. Sem
+  revisão vencida, o *Continuar* procura primeiro um nó desse grupo em andamento, depois liberado,
   e só então a árvore inteira (`nextNodeToResume` com `preferred`).
 
 ## Streak e freeze

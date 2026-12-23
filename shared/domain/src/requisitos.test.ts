@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { parseRequirements, requirementStatus, suggestTechniques } from './requisitos.ts';
+import {
+  countByLevel,
+  parseRequirements,
+  requirementStatus,
+  suggestTechniques,
+} from './requisitos.ts';
 
 // Os mesmos casos de GraduationRequirementServiceTest (D17): se um lado mudar sem o outro, um dos
 // dois reprova. A lista é fictícia — nunca trecho de manual de academia.
@@ -56,6 +61,16 @@ describe('requirementStatus', () => {
     assert.equal(requirementStatus(['IN_PROGRESS', null], false), 'EM_ANDAMENTO');
     assert.equal(requirementStatus(['COMPLETED', undefined], false), 'EM_ANDAMENTO');
     assert.equal(requirementStatus(['COMPLETED', 'COMPLETED'], false), 'CONCLUIDO');
+  });
+});
+
+describe('countByLevel', () => {
+  it('conta cada nível, com zeros, e separa "sem avaliação" de "nunca vi"', () => {
+    assert.deepEqual(
+      countByLevel([{ level: 'NUNCA_VI' }, { level: 'APLICO' }, { level: 'APLICO' }, {}]),
+      { NUNCA_VI: 1, MAIS_OU_MENOS: 0, ENTENDO: 0, APLICO: 2, SEM_AVALIACAO: 1 },
+    );
+    assert.equal(countByLevel([{ level: null }]).SEM_AVALIACAO, 1);
   });
 });
 

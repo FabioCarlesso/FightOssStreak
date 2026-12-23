@@ -1,13 +1,14 @@
 package dev.fos.service;
 
-import dev.fos.model.GraduationChecklist;
+import dev.fos.model.GraduationGroup;
 import dev.fos.model.GraduationRequirement;
 import dev.fos.model.Node;
 import dev.fos.model.ProgressStatus;
+import dev.fos.model.RequirementLevel;
 import dev.fos.model.RequirementStatus;
 import dev.fos.model.UserProgress;
 import dev.fos.repo.AppUserRepository;
-import dev.fos.repo.GraduationChecklistRepository;
+import dev.fos.repo.GraduationGroupRepository;
 import dev.fos.repo.GraduationRequirementRepository;
 import dev.fos.repo.NodeRepository;
 import dev.fos.repo.UserProgressRepository;
@@ -27,20 +28,28 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Requisitos do próximo grau como checklist pessoal (#196, D78).
+ * Requisitos de graduação como checklist pessoal, em grupos por grau (#196, D78; #223, D80).
  *
  * <p>A pessoa cola a lista que a academia dela entregou, e o app a liga aos nós da árvore. O app
  * nunca traz lista de academia nenhuma: material de academia costuma ser protegido, e o repositório
  * é público (D11).
  *
  * <p>O status é <b>derivado a cada leitura</b> do progresso gravado dos nós ligados: concluir um nó
- * no quiz ou pelo drill muda o requisito sem ação nenhuma na checklist.
+ * no quiz ou pelo drill muda o requisito sem ação nenhuma na checklist. A autoavaliação é a outra
+ * metade, e nunca encosta na primeira: gravá-la não toca progresso, SRS nem streak.
+ *
+ * <p>Toda escrita trava antes a linha da conta: é o que segura os tetos e o "um grupo só na home"
+ * com duas abas abertas, e o que impede a autoavaliação de regravar por cima de quem acabou de
+ * mover o mesmo requisito (o Hibernate grava a linha inteira).
  */
 @Service
 public class GraduationRequirementService {
 
-    /** Teto de itens da checklist inteira: uma lista de grau, não um manual. */
+    /** Teto de itens de um grupo: uma lista de grau, não um manual. */
     public static final int MAX_ITEMS = 60;
+
+    /** Teto de grupos da conta: os graus de duas faixas, com folga. */
+    public static final int MAX_GROUPS = 10;
 
     /** Teto de um item, igual à coluna. */
     public static final int MAX_ITEM_LENGTH = 200;
@@ -78,7 +87,7 @@ public class GraduationRequirementService {
     private static final Pattern SEQUENCIA = Pattern.compile(ESPACO + "+");
 
     private final AppUserRepository contas;
-    private final GraduationChecklistRepository checklists;
+    private final GraduationGroupRepository groups;
     private final GraduationRequirementRepository requirements;
     private final NodeRepository nodes;
     private final UserProgressRepository progress;
@@ -87,14 +96,14 @@ public class GraduationRequirementService {
 
     public GraduationRequirementService(
             AppUserRepository contas,
-            GraduationChecklistRepository checklists,
+            GraduationGroupRepository groups,
             GraduationRequirementRepository requirements,
             NodeRepository nodes,
             UserProgressRepository progress,
             UnlockService unlock,
             Clock clock) {
         this.contas = contas;
-        this.checklists = checklists;
+        this.groups = groups;
         this.requirements = requirements;
         this.nodes = nodes;
         this.progress = progress;
@@ -108,8 +117,9 @@ public class GraduationRequirementService {
     }
 
     /**
-     * Cola a lista: cada linha vira um requisito ao fim da checklist. Acrescenta, e nunca
-     * substitui: colar de novo por engano não pode apagar vínculo que a pessoa já confirmou.
+     * Cola a lista: cada linha vira um requisito ao fim do grupo escolhido, ou de um grupo novo.
+     * Acrescenta, e nunca substitui: colar de novo por engano não pode apagar vínculo que a pessoa
+     * já confirmou.
      */
     @Transactional
     public RequirementDtos.ChecklistView importText(
@@ -119,40 +129,103 @@ public class GraduationRequirementService {
             throw new IllegalArgumentException("Nenhum requisito no texto colado.");
         }
         // Trava a linha da conta antes de contar: sem isto, dois "importar" simultâneos liam o
-        // mesmo total, passavam juntos do teto e repetiam o order_index. A conta, e não a
-        // checklist, porque a checklist pode ainda não existir — e dois INSERT da mesma chave
-        // fariam o perdedor responder 500.
+        // mesmo total, passavam juntos do teto e repetiam o order_index. A conta, e não o grupo,
+        // porque o grupo pode ainda não existir.
         contas.lockById(userId);
+        GraduationGroup grupo =
+                request.groupId() != null
+                        ? requireGroup(userId, request.groupId())
+                        : createGroup(userId, request.label());
+        int ordem = nextOrder(grupo, linhas.size());
+        for (String linha : linhas) {
+            requirements.save(
+                    new GraduationRequirement(
+                            userId, grupo.getId(), ordem++, linha, clock.instant()));
+        }
+        return view(userId);
+    }
+
+    /** Cria o grupo ao fim da lista. O primeiro da conta já nasce como o da home. */
+    private GraduationGroup createGroup(Long userId, String label) {
+        List<GraduationGroup> atuais = groups.findByUserIdOrderByOrderIndexAscIdAsc(userId);
+        if (atuais.size() >= MAX_GROUPS) {
+            throw new IllegalArgumentException("A checklist aceita até " + MAX_GROUPS + " grupos.");
+        }
+        String nome = requireLabel(atuais, null, label);
+        int ordem = atuais.stream().mapToInt(GraduationGroup::getOrderIndex).max().orElse(-1) + 1;
+        return groups.save(
+                new GraduationGroup(userId, nome, ordem, atuais.isEmpty(), clock.instant()));
+    }
+
+    /** A posição livre ao fim do grupo, conferindo antes se cabem mais {@code novos} itens. */
+    private int nextOrder(GraduationGroup grupo, int novos) {
         List<GraduationRequirement> atuais =
-                requirements.findByUserIdOrderByOrderIndexAscIdAsc(userId);
-        if (atuais.size() + linhas.size() > MAX_ITEMS) {
+                requirements.findByGroupIdOrderByOrderIndexAscIdAsc(grupo.getId());
+        if (atuais.size() + novos > MAX_ITEMS) {
             throw new IllegalArgumentException(
-                    "A checklist aceita até "
+                    "Um grupo aceita até "
                             + MAX_ITEMS
-                            + " requisitos; com este texto seriam "
-                            + (atuais.size() + linhas.size())
+                            + " requisitos; este ficaria com "
+                            + (atuais.size() + novos)
                             + ".");
         }
+        return atuais.stream().mapToInt(GraduationRequirement::getOrderIndex).max().orElse(-1) + 1;
+    }
 
-        GraduationChecklist checklist =
-                checklists.findById(userId).orElseGet(() -> new GraduationChecklist(userId));
-        String rotulo = trimToNull(request.label());
-        if (rotulo != null) {
-            checklist.setLabel(rotulo);
-        }
-        checklist.touch(clock.instant());
-        checklists.save(checklist);
+    @Transactional
+    public RequirementDtos.ChecklistView renameGroup(Long userId, Long id, String label) {
+        contas.lockById(userId);
+        GraduationGroup grupo = requireGroup(userId, id);
+        grupo.setLabel(
+                requireLabel(
+                        groups.findByUserIdOrderByOrderIndexAscIdAsc(userId),
+                        grupo.getId(),
+                        label));
+        return view(userId);
+    }
 
-        int ordem = atuais.stream().mapToInt(GraduationRequirement::getOrderIndex).max().orElse(-1);
-        for (String linha : linhas) {
-            requirements.save(new GraduationRequirement(userId, ++ordem, linha, clock.instant()));
+    /** Troca o grupo que a home usa. É um só, então escolher um desliga o outro. */
+    @Transactional
+    public RequirementDtos.ChecklistView useOnHome(Long userId, Long id) {
+        contas.lockById(userId);
+        requireGroup(userId, id);
+        for (GraduationGroup grupo : groups.findByUserIdOrderByOrderIndexAscIdAsc(userId)) {
+            grupo.setOnHome(grupo.getId().equals(id));
         }
+        return view(userId);
+    }
+
+    /** Apaga o grupo com os requisitos dele. Se era o da home, o primeiro que sobrar assume. */
+    @Transactional
+    public RequirementDtos.ChecklistView deleteGroup(Long userId, Long id) {
+        contas.lockById(userId);
+        GraduationGroup grupo = requireGroup(userId, id);
+        requirements.deleteByGroupId(id);
+        groups.delete(grupo);
+        if (grupo.isOnHome()) {
+            groups.findByUserIdOrderByOrderIndexAscIdAsc(userId).stream()
+                    .filter(outro -> !outro.getId().equals(id))
+                    .findFirst()
+                    .ifPresent(outro -> outro.setOnHome(true));
+        }
+        return view(userId);
+    }
+
+    /**
+     * Grava ou desfaz ({@code null}) a autoavaliação (#223, D80). Só esta coluna: o status continua
+     * saindo do progresso, e o progresso não sabe que isto existe.
+     */
+    @Transactional
+    public RequirementDtos.ChecklistView setLevel(Long userId, Long id, RequirementLevel level) {
+        contas.lockById(userId);
+        require(userId, id).setSelfLevel(level);
         return view(userId);
     }
 
     @Transactional
     public RequirementDtos.ChecklistView update(
             Long userId, Long id, RequirementDtos.RequirementPatch patch) {
+        contas.lockById(userId);
         GraduationRequirement requisito = require(userId, id);
         if (patch.text() != null) {
             // O mesmo espaço do texto colado: editar não pode gravar quebra de linha nem NBSP que
@@ -175,19 +248,26 @@ public class GraduationRequirementService {
         if (!requisito.getNodeCodes().isEmpty()) {
             requisito.setManualDone(false);
         }
+        if (patch.groupId() != null && !patch.groupId().equals(requisito.getGroupId())) {
+            GraduationGroup destino = requireGroup(userId, patch.groupId());
+            requisito.setOrderIndex(nextOrder(destino, 1));
+            requisito.setGroupId(destino.getId());
+        }
         return view(userId);
     }
 
-    /** Reordena: a lista precisa ter todos os ids da checklist, cada um uma vez. */
+    /** Reordena um grupo: a lista precisa ter todos os ids dele, cada um uma vez. */
     @Transactional
-    public RequirementDtos.ChecklistView reorder(Long userId, List<Long> ids) {
+    public RequirementDtos.ChecklistView reorder(Long userId, Long groupId, List<Long> ids) {
+        contas.lockById(userId);
         List<GraduationRequirement> atuais =
-                requirements.findByUserIdOrderByOrderIndexAscIdAsc(userId);
+                requirements.findByGroupIdOrderByOrderIndexAscIdAsc(
+                        requireGroup(userId, groupId).getId());
         Set<Long> esperados =
                 atuais.stream().map(GraduationRequirement::getId).collect(Collectors.toSet());
         if (ids.size() != esperados.size() || !esperados.equals(new HashSet<>(ids))) {
             throw new IllegalArgumentException(
-                    "A ordem precisa trazer todos os requisitos da checklist, cada um uma vez.");
+                    "A ordem precisa trazer todos os requisitos do grupo, cada um uma vez.");
         }
         Map<Long, GraduationRequirement> porId =
                 atuais.stream()
@@ -202,15 +282,17 @@ public class GraduationRequirementService {
 
     @Transactional
     public RequirementDtos.ChecklistView delete(Long userId, Long id) {
+        contas.lockById(userId);
         requirements.delete(require(userId, id));
         return view(userId);
     }
 
-    /** Apaga a checklist inteira — quando o grau chegou. Os nós e o progresso não são tocados. */
+    /** Apaga a checklist inteira, com todos os grupos. Os nós e o progresso não são tocados. */
     @Transactional
     public void deleteAll(Long userId) {
+        contas.lockById(userId);
         requirements.deleteByUserId(userId);
-        checklists.deleteById(userId);
+        groups.deleteByUserId(userId);
     }
 
     /**
@@ -268,12 +350,13 @@ public class GraduationRequirementService {
     }
 
     private RequirementDtos.ChecklistView view(Long userId) {
-        String rotulo = checklists.findById(userId).map(GraduationChecklist::getLabel).orElse(null);
-        List<GraduationRequirement> itens =
-                requirements.findByUserIdOrderByOrderIndexAscIdAsc(userId);
-        if (itens.isEmpty()) {
-            return new RequirementDtos.ChecklistView(rotulo, List.of(), 0, 0, List.of());
+        List<GraduationGroup> grupos = groups.findByUserIdOrderByOrderIndexAscIdAsc(userId);
+        if (grupos.isEmpty()) {
+            return new RequirementDtos.ChecklistView(List.of(), null, 0, 0, List.of());
         }
+        Map<Long, List<GraduationRequirement>> porGrupo =
+                requirements.findByUserIdOrderByOrderIndexAscIdAsc(userId).stream()
+                        .collect(Collectors.groupingBy(GraduationRequirement::getGroupId));
 
         List<Node> arvore = nodes.findAllOrdered();
         Map<String, Node> porCodigo =
@@ -289,42 +372,90 @@ public class GraduationRequirementService {
                                         p -> p.getId().getNodeId(), UserProgress::getStatus));
         Map<Long, ProgressStatus> exibidos = unlock.resolveStatuses(arvore, gravados);
 
-        List<RequirementDtos.RequirementView> views = new ArrayList<>();
-        Set<String> todosOsNos = new LinkedHashSet<>();
-        int concluidos = 0;
-        for (GraduationRequirement item : itens) {
-            List<Node> ligados =
-                    item.getNodeCodes().stream()
-                            .map(porCodigo::get)
-                            .filter(java.util.Objects::nonNull)
-                            .sorted(java.util.Comparator.comparingInt(ordem::get))
-                            .toList();
-            List<ProgressStatus> deles = new ArrayList<>();
-            for (Node n : ligados) {
-                deles.add(gravados.get(n.getId()));
-                todosOsNos.add(n.getCode());
+        List<RequirementDtos.RequirementGroupView> gruposView = new ArrayList<>();
+        for (GraduationGroup grupo : grupos) {
+            List<RequirementDtos.RequirementView> views = new ArrayList<>();
+            int concluidos = 0;
+            for (GraduationRequirement item : porGrupo.getOrDefault(grupo.getId(), List.of())) {
+                List<Node> ligados =
+                        item.getNodeCodes().stream()
+                                .map(porCodigo::get)
+                                .filter(java.util.Objects::nonNull)
+                                .sorted(java.util.Comparator.comparingInt(ordem::get))
+                                .toList();
+                List<ProgressStatus> deles = new ArrayList<>();
+                for (Node n : ligados) {
+                    deles.add(gravados.get(n.getId()));
+                }
+                RequirementStatus status = statusOf(deles, item.isManualDone());
+                if (status == RequirementStatus.CONCLUIDO) {
+                    concluidos++;
+                }
+                views.add(
+                        new RequirementDtos.RequirementView(
+                                item.getId(),
+                                item.getOrderIndex(),
+                                item.getText(),
+                                status,
+                                item.isManualDone(),
+                                item.getSelfLevel(),
+                                ligados.stream()
+                                        .map(n ->
+                                                new RequirementDtos.LinkedNodeView(
+                                                        n.getCode(),
+                                                        n.getTitle(),
+                                                        exibidos.get(n.getId())))
+                                        .toList()));
             }
-            RequirementStatus status = statusOf(deles, item.isManualDone());
-            if (status == RequirementStatus.CONCLUIDO) {
-                concluidos++;
-            }
-            views.add(
-                    new RequirementDtos.RequirementView(
-                            item.getId(),
-                            item.getOrderIndex(),
-                            item.getText(),
-                            status,
-                            item.isManualDone(),
-                            ligados.stream()
-                                    .map(n ->
-                                            new RequirementDtos.LinkedNodeView(
-                                                    n.getCode(),
-                                                    n.getTitle(),
-                                                    exibidos.get(n.getId())))
-                                    .toList()));
+            gruposView.add(
+                    new RequirementDtos.RequirementGroupView(
+                            grupo.getId(),
+                            grupo.getLabel(),
+                            grupo.isOnHome(),
+                            views,
+                            concluidos,
+                            views.size()));
         }
+        RequirementDtos.RequirementGroupView daHome =
+                gruposView.stream()
+                        .filter(RequirementDtos.RequirementGroupView::onHome)
+                        .findFirst()
+                        .orElse(gruposView.getFirst());
+        List<String> nosDaHome =
+                daHome.items().stream()
+                        .flatMap(item -> item.nodes().stream())
+                        .map(RequirementDtos.LinkedNodeView::code)
+                        .distinct()
+                        .toList();
         return new RequirementDtos.ChecklistView(
-                rotulo, views, concluidos, views.size(), List.copyOf(todosOsNos));
+                gruposView, daHome.label(), daHome.done(), daHome.total(), nosDaHome);
+    }
+
+    private GraduationGroup requireGroup(Long userId, Long id) {
+        return groups.findByIdAndUserId(id, userId)
+                .orElseThrow(() -> new RequirementGroupNotFoundException(id));
+    }
+
+    /**
+     * Nome de grupo limpo, obrigatório e sem repetir outro da conta: dois "branca 2º grau" seriam
+     * indistinguíveis no seletor da tela.
+     *
+     * @param proprio id do grupo sendo renomeado, que pode ficar com o próprio nome
+     */
+    private static String requireLabel(
+            List<GraduationGroup> atuais, Long proprio, String recebido) {
+        String nome = recebido == null ? "" : normalizeSpaces(recebido);
+        if (nome.isEmpty()) {
+            throw new IllegalArgumentException("Dê um nome ao grupo.");
+        }
+        boolean repetido =
+                atuais.stream()
+                        .filter(grupo -> !grupo.getId().equals(proprio))
+                        .anyMatch(grupo -> nome.equalsIgnoreCase(grupo.getLabel()));
+        if (repetido) {
+            throw new IllegalArgumentException("Já existe um grupo chamado \"" + nome + "\".");
+        }
+        return nome;
     }
 
     private GraduationRequirement require(Long userId, Long id) {
@@ -352,13 +483,5 @@ public class GraduationRequirementService {
 
     private static String semPontas(String linha) {
         return PONTAS.matcher(linha).replaceAll("");
-    }
-
-    private static String trimToNull(String value) {
-        if (value == null) {
-            return null;
-        }
-        String limpo = value.strip();
-        return limpo.isEmpty() ? null : limpo;
     }
 }

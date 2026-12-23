@@ -88,6 +88,7 @@ nesta tabela, no mesmo PR.
 | [D77](D77-curriculo-cresce-em-ondas-nos-modulos-existentes.md) | O currículo cresce em ondas dentro dos módulos existentes (M1, M3, M4, M5), com a contagem de nós por módulo como livro-caixa e não teto; pré-requisito segue a pedagogia, e a faixa é do nó, não do módulo — primeira onda da #195: 46 → 56 nós |
 | [D78](D78-requisitos-de-graduacao-sao-dado-da-conta.md) | Requisito de graduação é dado da conta, colado pela própria pessoa e nunca currículo; a ligação com a árvore é sugerida pela busca e só gravada na confirmação; o status é derivado do progresso gravado; na home a checklist marca a agenda e tem preferência no "Continuar", sem reordenar o SRS (#196) |
 | [D79](D79-imagem-base-do-backend-fixada.md) | A imagem do runtime do backend fixa a versão exata da JRE (`eclipse-temurin:21.0.13.1_2-jre-alpine`), e quem a sobe é o Dependabot `docker` em `/backend`, sem major — a correção de segurança da JVM deixa de depender de tag flutuante e de cache da Railway (#206) |
+| [D80](D80-autoavaliacao-e-grupos-por-grau.md) | O requisito ganha autoavaliação opcional em quatro níveis, separada do status derivado e fora de todo cálculo; a checklist ganha grupos nomeados (60 requisitos por grupo, 10 grupos), e um só, escolhido pela pessoa, alimenta a home — revisita a D78 sem derrubá-la (#223) |
 
 ## Política de uso de vídeo (D7) — limites
 

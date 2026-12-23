@@ -10,13 +10,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import dev.fos.model.Attire;
 import dev.fos.model.GraduationGoal;
+import dev.fos.model.GraduationGroup;
 import dev.fos.model.GraduationRequirement;
+import dev.fos.model.RequirementLevel;
 import dev.fos.model.SessionKind;
 import dev.fos.model.TrainingSession;
 import dev.fos.model.UsageDaily;
 import dev.fos.model.UsageDimension;
 import dev.fos.model.UsageEventType;
 import dev.fos.repo.GraduationGoalRepository;
+import dev.fos.repo.GraduationGroupRepository;
 import dev.fos.repo.GraduationRequirementRepository;
 import dev.fos.repo.TrainingSessionRepository;
 import dev.fos.repo.UsageDailyRepository;
@@ -88,6 +91,7 @@ class AdminPanelIntegrationTest {
     @Autowired private TrainingSessionRepository sessoes;
     @Autowired private GraduationGoalRepository metas;
     @Autowired private GraduationRequirementRepository requisitos;
+    @Autowired private GraduationGroupRepository grupos;
 
     /** Os ids das contas plantadas — o diário precisa de dono, e o painel não pode saber quem é. */
     private final Map<String, Long> contas = new HashMap<>();
@@ -147,13 +151,23 @@ class AdminPanelIntegrationTest {
         metas.save(meta);
 
         // A checklist do próximo grau (#196, D78): texto que veio da academia da pessoa.
+        GraduationGroup grupo =
+                grupos.save(
+                        new GraduationGroup(
+                                contas.get("ana"),
+                                "Grupo colado da academia",
+                                0,
+                                true,
+                                Instant.parse("2026-08-26T10:00:00Z")));
         GraduationRequirement requisito =
                 new GraduationRequirement(
                         contas.get("ana"),
+                        grupo.getId(),
                         0,
                         "Requisito colado da academia",
                         Instant.parse("2026-08-26T10:00:00Z"));
         requisito.setNodeCodes(java.util.List.of("M0.1"));
+        requisito.setSelfLevel(RequirementLevel.MAIS_OU_MENOS);
         requisitos.save(requisito);
 
         String corpo =
@@ -189,6 +203,7 @@ class AdminPanelIntegrationTest {
                 // A checklist (#196, D78): nem o texto colado nem o nome do recurso.
                 .doesNotContain("requisito")
                 .doesNotContain("requirement")
+                .doesNotContain("mais_ou_menos")
                 .doesNotContain("academia");
     }
 

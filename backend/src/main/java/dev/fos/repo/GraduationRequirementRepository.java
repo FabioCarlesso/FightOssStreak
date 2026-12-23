@@ -14,8 +14,12 @@ public interface GraduationRequirementRepository
     /** Pela conta junto: requisito de outra conta é "não encontrado", e não "proibido". */
     Optional<GraduationRequirement> findByIdAndUserId(Long id, Long userId);
 
+    List<GraduationRequirement> findByGroupIdOrderByOrderIndexAscIdAsc(Long groupId);
+
     long countByUserId(Long userId);
 
     /** Derivado, e não JPQL: carrega e apaga um a um para a tabela de vínculos ir junto. */
     void deleteByUserId(Long userId);
+
+    void deleteByGroupId(Long groupId);
 }

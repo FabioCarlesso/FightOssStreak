@@ -4,6 +4,8 @@ import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -23,6 +25,9 @@ import org.hibernate.annotations.BatchSize;
  * <p>O status <b>não é gravado</b>: requisito ligado a nós é derivado do progresso deles a cada
  * leitura, como o streak e a contagem de aulas. Só o requisito sem nó (comportamento, tempo de
  * faixa) tem marcação à mão, porque não há nada no app de onde derivá-lo.
+ *
+ * <p>A autoavaliação ({@link RequirementLevel}, #223, D80) é outra informação: o que a pessoa diz
+ * que sabe, ao lado do que o progresso mostra. Uma nunca muda a outra.
  */
 @Entity
 @Table(name = "graduation_requirement")
@@ -35,6 +40,9 @@ public class GraduationRequirement {
     @Column(name = "user_id", nullable = false)
     private Long userId;
 
+    @Column(name = "group_id", nullable = false)
+    private Long groupId;
+
     @Column(name = "order_index", nullable = false)
     private int orderIndex;
 
@@ -43,6 +51,11 @@ public class GraduationRequirement {
 
     @Column(name = "manual_done", nullable = false)
     private boolean manualDone;
+
+    /** Nulo é "sem avaliação". */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "self_level")
+    private RequirementLevel selfLevel;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
@@ -60,8 +73,10 @@ public class GraduationRequirement {
         // JPA
     }
 
-    public GraduationRequirement(Long userId, int orderIndex, String text, Instant createdAt) {
+    public GraduationRequirement(
+            Long userId, Long groupId, int orderIndex, String text, Instant createdAt) {
         this.userId = userId;
+        this.groupId = groupId;
         this.orderIndex = orderIndex;
         this.text = text;
         this.createdAt = createdAt;
@@ -73,6 +88,14 @@ public class GraduationRequirement {
 
     public Long getUserId() {
         return userId;
+    }
+
+    public Long getGroupId() {
+        return groupId;
+    }
+
+    public void setGroupId(Long groupId) {
+        this.groupId = groupId;
     }
 
     public int getOrderIndex() {
@@ -97,6 +120,14 @@ public class GraduationRequirement {
 
     public void setManualDone(boolean manualDone) {
         this.manualDone = manualDone;
+    }
+
+    public RequirementLevel getSelfLevel() {
+        return selfLevel;
+    }
+
+    public void setSelfLevel(RequirementLevel selfLevel) {
+        this.selfLevel = selfLevel;
     }
 
     public Set<String> getNodeCodes() {

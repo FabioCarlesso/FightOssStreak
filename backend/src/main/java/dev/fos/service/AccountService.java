@@ -9,8 +9,8 @@ import dev.fos.repo.AppleCredentialRepository;
 import dev.fos.repo.DisclaimerAcceptanceRepository;
 import dev.fos.repo.DrillLogRepository;
 import dev.fos.repo.FeedbackRepository;
-import dev.fos.repo.GraduationChecklistRepository;
 import dev.fos.repo.GraduationGoalRepository;
+import dev.fos.repo.GraduationGroupRepository;
 import dev.fos.repo.GraduationRequirementRepository;
 import dev.fos.repo.LoginTokenRepository;
 import dev.fos.repo.MobileTokenRepository;
@@ -61,7 +61,7 @@ public class AccountService {
     private final StreakFreezeRepository streakFreezes;
     private final GraduationGoalRepository graduationGoals;
     private final GraduationRequirementRepository graduationRequirements;
-    private final GraduationChecklistRepository graduationChecklists;
+    private final GraduationGroupRepository graduationGroups;
     private final TrainingSessionRepository trainingSessions;
     private final LoginTokenRepository loginTokens;
     private final PasswordCredentialRepository credentials;
@@ -83,7 +83,7 @@ public class AccountService {
             StreakFreezeRepository streakFreezes,
             GraduationGoalRepository graduationGoals,
             GraduationRequirementRepository graduationRequirements,
-            GraduationChecklistRepository graduationChecklists,
+            GraduationGroupRepository graduationGroups,
             TrainingSessionRepository trainingSessions,
             LoginTokenRepository loginTokens,
             PasswordCredentialRepository credentials,
@@ -103,7 +103,7 @@ public class AccountService {
         this.streakFreezes = streakFreezes;
         this.graduationGoals = graduationGoals;
         this.graduationRequirements = graduationRequirements;
-        this.graduationChecklists = graduationChecklists;
+        this.graduationGroups = graduationGroups;
         this.trainingSessions = trainingSessions;
         this.loginTokens = loginTokens;
         this.credentials = credentials;
@@ -470,10 +470,11 @@ public class AccountService {
         // A meta do próximo grau (#193, D75): datas e mínimos que a própria pessoa digitou. Sai
         // pela mesma promessa do diário — é dela, e de mais ninguém.
         graduationGoals.deleteById(userId);
-        // A checklist do próximo grau (#196, D78): texto que veio da academia da pessoa, colado
-        // por ela. Requisitos antes da checklist, e os vínculos com nós vão junto com cada um.
+        // A checklist de graduação (#196, D78): texto que veio da academia da pessoa, colado por
+        // ela, e a autoavaliação de cada item (#223, D80). Requisitos antes dos grupos, que é para
+        // onde a FK aponta, e os vínculos com nós vão junto com cada um.
         graduationRequirements.deleteByUserId(userId);
-        graduationChecklists.deleteById(userId);
+        graduationGroups.deleteByUserId(userId);
         reviews.deleteByIdUserId(userId);
         progress.deleteByIdUserId(userId);
         disclaimers.deleteByUserId(userId);

@@ -49,13 +49,21 @@ class GraduationRequirementConcurrencyTest {
                 IntStream.rangeClosed(1, LINES_EACH)
                         .mapToObj(i -> "Requisito fictício " + i)
                         .collect(Collectors.joining("\n"));
+        Long grupo =
+                service.importText(
+                                SEEDED_USER_ID,
+                                new RequirementDtos.ImportRequest(null, "Grupo fictício", "Zero"))
+                        .groups()
+                        .getFirst()
+                        .id();
         CountDownLatch largada = new CountDownLatch(1);
         Callable<Boolean> importar =
                 () -> {
                     largada.await();
                     try {
                         service.importText(
-                                SEEDED_USER_ID, new RequirementDtos.ImportRequest(null, texto));
+                                SEEDED_USER_ID,
+                                new RequirementDtos.ImportRequest(grupo, null, texto));
                         return true;
                     } catch (IllegalArgumentException acimaDoTeto) {
                         return false;
@@ -74,12 +82,12 @@ class GraduationRequirementConcurrencyTest {
                 }
             }
 
-            assertThat(aceitas).as("40 + 40 passa de 60: só uma cabe").isEqualTo(1);
+            assertThat(aceitas).as("1 + 40 + 40 passa de 60: só uma cabe").isEqualTo(1);
             List<Integer> ordens =
                     requisitos.findByUserIdOrderByOrderIndexAscIdAsc(SEEDED_USER_ID).stream()
                             .map(r -> r.getOrderIndex())
                             .toList();
-            assertThat(ordens).hasSize(LINES_EACH).doesNotHaveDuplicates();
+            assertThat(ordens).hasSize(1 + LINES_EACH).doesNotHaveDuplicates();
         } finally {
             pool.shutdownNow();
         }
