@@ -200,6 +200,8 @@
   font-size: var(--text-sm);
   cursor: pointer;
   background: var(--surface-2);
+  /* O chip também é `button` (#223), e o texto do botão padrão é claro, feito para o accent. */
+  color: var(--text);
 }
 
 .chip--on {
