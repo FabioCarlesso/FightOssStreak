@@ -253,6 +253,17 @@ da #158, que subia o React Native para 0.87 com a SDK 57 no 0.86. O `react` não
 porque o web depende dele no 18, e continua guardado só por este passo. Módulo nativo novo no app
 entra na lista do `dependabot.yml` no mesmo PR.
 
+O passo roda com `EXPO_OFFLINE=1`: compara com a lista que vem no pacote `expo` instalado, não com a
+da API da Expo. Pela API, cada patch publicado derrubava o job no `main` e em todo PR sem o código
+ter mudado. O preço é que **ninguém avisa que saiu patch novo**, já que o Dependabot ignora esses
+pacotes. Para ver e aplicar os pendentes, com rede:
+
+```bash
+cd mobile
+npx expo install --check   # lista o que ficou para trás
+npx expo install --fix
+```
+
 ## Trocar de SDK
 
 ```bash

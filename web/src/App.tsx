@@ -140,6 +140,7 @@ function AppChrome() {
           <NavLink to="/hoje">Hoje</NavLink>
           <NavLink to="/arvore">Árvore</NavLink>
           <NavLink to="/diario">Diário</NavLink>
+          <NavLink to="/graduacao">Graduação</NavLink>
           <NavLink to="/progresso">Progresso</NavLink>
           {/* Administração no mesmo menu, e só para quem administra: uma barra separada faria o
               app parecer dois produtos para quem tem os dois papéis (#91). */}

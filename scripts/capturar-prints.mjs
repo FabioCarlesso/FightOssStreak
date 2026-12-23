@@ -62,7 +62,7 @@ const TELAS = [
   },
   // O único enquadrado de forma diferente em cada largura, e por necessidade. A seção que exibe
   // este print promete conceito + vídeo com o canal creditado (D7), e em 1280px isso cabe a partir
-  // do topo. Em 390px não cabe mais: desde que a anotação fixada entrou no card do conceito (#45),
+  // do cartão do nó. Em 390px não cabe mais: desde que a anotação fixada entrou no card do conceito (#45),
   // o que sobrava de espaço acabou, e a página vista do topo termina antes do player. Ancorar no
   // vídeo resolve o celular e estragaria o desktop, onde o player tem 442px de altura e empurraria
   // conceito e título para fora — daí o override em vez de um enquadramento só.
@@ -71,6 +71,9 @@ const TELAS = [
     rota: '/no/M1.3',
     esperar: '.node__concept',
     porFormato: {
+      // O cabeçalho passou a duas linhas com o item Graduação (#225), e do topo o vídeo ficava fora
+      // do print. Começar no cartão do nó mantém título, conceito e vídeo juntos.
+      desktop: { rolarAte: '.node__concept', alinhar: 'start', ajuste: -155 },
       // `end` + `ajuste` passam um pouco do fim do `<figure>`, que é onde vive o crédito ao canal.
       mobile: { rolarAte: '.video', alinhar: 'end', ajuste: 40 },
     },

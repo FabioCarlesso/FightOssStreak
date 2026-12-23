@@ -124,3 +124,12 @@ Registro do que cada recaptura mudou e por quê. O procedimento está em
 > conta recém-semeada. **Armadilha nova:** `docker compose -p fosprints up` sem `--build`
 > reaproveita a imagem que sobrou da recaptura anterior, e a primeira captura saiu sem o atalho.
 > Suba sempre com `--build`.
+
+> **O item *Graduação* no menu (#225) recapturou sete arquivos.** O menu aparece em `hoje-*`,
+> `diario-desktop` e `og.jpg`. Com cinco itens, ele ocupa duas linhas no celular, e no desktop a
+> conta desce para uma segunda linha do cabeçalho. Por isso o `no-desktop` mudou de enquadramento e
+> começa no cartão do nó. `arvore-*` não mostra o menu, mas foi refeito porque estava velho: M1 tem
+> dez nós desde a #195, e o print dizia seis. `drill-*`, `no-mobile` e `diario-mobile` foram
+> restaurados. **Armadilha nova:** o `og.jpg` embute o `hoje-mobile`, e o nginx do Compose serve o
+> print que entrou na imagem. Refaça o `og` por último, pelo Vite (`--web=http://localhost:5173`),
+> ou ele sai com o print anterior.

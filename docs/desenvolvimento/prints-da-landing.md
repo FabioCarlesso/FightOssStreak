@@ -124,12 +124,12 @@ que parece válido.
 
 ### Enquadramento diferente por largura
 
-`no` é a única tela com `porFormato` no script, e por necessidade. Em 1280×800 a página do nó cabe a
-partir do topo até o vídeo; em 390×844 não cabe mais desde que a anotação fixada entrou no card do
-conceito (#45) — vista do topo, a tela do celular termina antes do player, e o print deixaria de
-sustentar a linha da tabela acima. Então o celular é ancorado no `.video`, e o desktop segue do
-topo: ancorar os dois no vídeo empurraria título e conceito para fora em 1280px, onde o player tem
-442px de altura.
+`no` e `diario` usam `porFormato` no script, e por necessidade. Em 390×844 a página do nó não cabe
+do topo até o vídeo desde que a anotação fixada entrou no card do conceito (#45), então o celular é
+ancorado no `.video`. Em 1280×800 ela deixou de caber quando o menu ganhou o item *Graduação* e o
+cabeçalho passou a duas linhas (#225): o desktop começa no cartão do nó, sem o cabeçalho. Ancorar o
+desktop também no vídeo empurraria título e conceito para fora, porque ali o player tem 442px de
+altura.
 
 Se outra tela precisar do mesmo, o campo aceita qualquer chave de enquadramento
 (`rolarAte`, `alinhar`, `ajuste`) por sufixo de formato.

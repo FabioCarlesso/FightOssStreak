@@ -14,7 +14,7 @@ import type {
   TreeView,
   UsageEventRequest,
 } from '@fos/types';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -536,5 +536,31 @@ describe('atalho "Continuar" na agenda', () => {
     expect(await screen.findByText(/nada vencido hoje/i)).toBeInTheDocument();
     expect(screen.queryByText(/tudo em dia/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /continuar/i })).not.toBeInTheDocument();
+  });
+});
+
+describe('menu principal (#225)', () => {
+  beforeEach(() => {
+    apiMock.getDisclaimer.mockResolvedValue({
+      accepted: true,
+      currentVersion: '2026-08',
+      acceptedVersion: '2026-08',
+    });
+  });
+
+  it('leva à graduação mesmo sem meta nem checklist, e marca a página atual', async () => {
+    renderEm('/hoje');
+
+    const menu = within(await screen.findByRole('navigation'));
+    const item = menu.getByRole('link', { name: 'Graduação' });
+    expect(item).not.toHaveAttribute('aria-current');
+
+    await userEvent.click(item);
+
+    expect(
+      await screen.findByRole('heading', { name: /requisitos do próximo grau/i }),
+    ).toBeInTheDocument();
+    expect(menu.getByRole('link', { name: 'Graduação' })).toHaveAttribute('aria-current', 'page');
+    expect(menu.getByRole('link', { name: 'Hoje' })).not.toHaveAttribute('aria-current');
   });
 });
