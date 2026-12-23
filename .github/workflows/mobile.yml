@@ -45,11 +45,14 @@ jobs:
       # O Dependabot cobre o npm da raiz, workspaces incluídos, e pode propor subir o `react` ou o
       # `react-native` do app sozinhos. Os dois são fixados pela SDK do Expo, e fora dela o app
       # compila e quebra no aparelho. Esta checagem compara contra a lista da própria SDK, sem rede.
+      # O EXPO_OFFLINE é o que faz valer o "sem rede": sem ele a lista vem da API da Expo, e cada
+      # patch publicado reprova o main e todo PR sem mudança nenhuma no código.
       - name: Versões casam com a SDK do Expo
         working-directory: mobile
         env:
           CI: '1'
           EXPO_NO_TELEMETRY: '1'
+          EXPO_OFFLINE: '1'
         run: npx expo install --check
 
       - name: Typecheck
