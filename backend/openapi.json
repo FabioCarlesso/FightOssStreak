@@ -169,12 +169,85 @@
         }
       }
     },
+    "/api/graduacao/requisitos/{id}/nivel": {
+      "put": {
+        "tags": [
+          "Graduação"
+        ],
+        "summary": "Autoavalia um requisito",
+        "description": "Não altera status, progresso, agenda de revisão nem streak.",
+        "operationId": "setLevel",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LevelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChecklistView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Graduação"
+        ],
+        "summary": "Desfaz a autoavaliação de um requisito",
+        "operationId": "clearLevel",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChecklistView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/graduacao/requisitos/ordem": {
       "put": {
         "tags": [
           "Graduação"
         ],
-        "summary": "Reordena a checklist: todos os ids, cada um uma vez",
+        "summary": "Reordena um grupo: todos os ids dele, cada um uma vez",
         "operationId": "reorder",
         "requestBody": {
           "content": {
@@ -186,6 +259,38 @@
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChecklistView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/graduacao/requisitos/grupos/{id}/home": {
+      "put": {
+        "tags": [
+          "Graduação"
+        ],
+        "summary": "Escolhe o grupo que a home usa, no lugar do atual",
+        "operationId": "useOnHome",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -551,7 +656,7 @@
           "Graduação"
         ],
         "summary": "Cola a lista da academia: um requisito por linha, acrescentado ao fim",
-        "description": "Linhas vazias e marcadores (•, -, *, 1., a)) são limpos. Acima do teto de itens ou de tamanho de linha responde 400.",
+        "description": "Com `groupId`, vai para o grupo; sem ele, cria um grupo com `label`. Linhas vazias e marcadores (•, -, *, 1., a)) são limpos. Acima do teto de itens, de grupos ou de tamanho de linha responde 400.",
         "operationId": "importText",
         "requestBody": {
           "content": {
@@ -1126,7 +1231,7 @@
         "tags": [
           "Graduação"
         ],
-        "summary": "Edita um requisito: texto, marcação à mão ou nós ligados",
+        "summary": "Edita um requisito: texto, marcação à mão, nós ligados ou grupo",
         "description": "Campo ausente fica como está. `nodeCodes` substitui os nós ligados.",
         "operationId": "update_1",
         "parameters": [
@@ -1145,6 +1250,78 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/RequirementPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChecklistView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/graduacao/requisitos/grupos/{id}": {
+      "delete": {
+        "tags": [
+          "Graduação"
+        ],
+        "summary": "Apaga um grupo e os requisitos dele; nós e progresso não são tocados",
+        "operationId": "deleteGroup",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChecklistView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Graduação"
+        ],
+        "summary": "Renomeia um grupo",
+        "operationId": "renameGroup",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupPatch"
               }
             }
           },
@@ -1343,8 +1520,8 @@
         "tags": [
           "Graduação"
         ],
-        "summary": "Checklist do próximo grau, com o status de cada requisito",
-        "description": "O status vem do progresso dos nós ligados; sem nó, da marcação à mão.",
+        "summary": "Checklist de graduação, por grupo, com o status de cada requisito",
+        "description": "O status vem do progresso dos nós ligados; sem nó, da marcação à mão. `level` é a autoavaliação, e não altera o status. `label`, `done`, `total` e `nodeCodes` são só do grupo da home.",
         "operationId": "checklist",
         "responses": {
           "200": {
@@ -1363,7 +1540,7 @@
         "tags": [
           "Graduação"
         ],
-        "summary": "Apaga a checklist inteira; nós e progresso não são tocados",
+        "summary": "Apaga a checklist inteira, com todos os grupos; nós e progresso não são tocados",
         "operationId": "deleteAll",
         "responses": {
           "200": {
@@ -1801,34 +1978,34 @@
           }
         }
       },
-      "ReorderRequest": {
+      "LevelRequest": {
         "required": [
-          "ids"
+          "level"
         ],
         "type": "object",
         "properties": {
-          "ids": {
-            "maxItems": 200,
-            "minItems": 0,
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "format": "int64"
-            }
+          "level": {
+            "type": "string",
+            "enum": [
+              "NUNCA_VI",
+              "MAIS_OU_MENOS",
+              "ENTENDO",
+              "APLICO"
+            ]
           }
         }
       },
       "ChecklistView": {
         "type": "object",
         "properties": {
-          "label": {
-            "type": "string"
-          },
-          "items": {
+          "groups": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/RequirementView"
+              "$ref": "#/components/schemas/RequirementGroupView"
             }
+          },
+          "label": {
+            "type": "string"
           },
           "done": {
             "type": "integer",
@@ -1866,6 +2043,35 @@
           }
         }
       },
+      "RequirementGroupView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "label": {
+            "type": "string"
+          },
+          "onHome": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RequirementView"
+            }
+          },
+          "done": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "RequirementView": {
         "type": "object",
         "properties": {
@@ -1891,10 +2097,41 @@
           "manualDone": {
             "type": "boolean"
           },
+          "level": {
+            "type": "string",
+            "enum": [
+              "NUNCA_VI",
+              "MAIS_OU_MENOS",
+              "ENTENDO",
+              "APLICO"
+            ]
+          },
           "nodes": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/LinkedNodeView"
+            }
+          }
+        }
+      },
+      "ReorderRequest": {
+        "required": [
+          "groupId",
+          "ids"
+        ],
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "ids": {
+            "maxItems": 200,
+            "minItems": 0,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
             }
           }
         }
@@ -2372,6 +2609,10 @@
         ],
         "type": "object",
         "properties": {
+          "groupId": {
+            "type": "integer",
+            "format": "int64"
+          },
           "label": {
             "maxLength": 60,
             "minLength": 0,
@@ -2740,6 +2981,23 @@
               "minLength": 1,
               "type": "string"
             }
+          },
+          "groupId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "GroupPatch": {
+        "required": [
+          "label"
+        ],
+        "type": "object",
+        "properties": {
+          "label": {
+            "maxLength": 60,
+            "minLength": 0,
+            "type": "string"
           }
         }
       },

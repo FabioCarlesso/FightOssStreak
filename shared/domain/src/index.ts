@@ -95,9 +95,12 @@ export type {
 } from './posicoes.ts';
 
 export {
+  countByLevel,
+  levelFilterOf,
   MAX_REQUIREMENT_LENGTH,
   parseRequirements,
+  REQUIREMENT_LEVELS,
   requirementStatus,
   suggestTechniques,
 } from './requisitos.ts';
-export type { RequirementStatus } from './requisitos.ts';
+export type { RequirementLevel, RequirementLevelFilter, RequirementStatus } from './requisitos.ts';

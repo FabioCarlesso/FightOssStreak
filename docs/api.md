@@ -63,11 +63,14 @@ e regras em [`autenticacao.md`](autenticacao.md).
 | `GET /api/graduacao` | meta do próximo grau e aulas (`AULA`) registradas desde o último, com e sem kimono; sem meta, `goal` e `classes` vêm nulos (D75) |
 | `PUT /api/graduacao` | grava a meta — só `lastGraduationOn` é obrigatório; data futura, mínimo fora de 0–2000 ou rótulo acima de 60 caracteres dão 400 |
 | `DELETE /api/graduacao` | remove a meta (204, também sem meta); as sessões do diário não são tocadas |
-| `GET /api/graduacao/requisitos` | checklist do próximo grau: rótulo, requisitos com status derivado e nós ligados, `done`/`total` e `nodeCodes` (todos os nós ligados, para a home); sem checklist, `items` vem vazio (D78) |
-| `POST /api/graduacao/requisitos/importar` | cola a lista (`label`, `text`): um requisito por linha, acrescentado ao fim; marcadores e linhas vazias são limpos; acima de 60 itens, linha acima de 200 caracteres ou texto acima de 8000 dão 400 |
-| `PATCH /api/graduacao/requisitos/{id}` | edição parcial: `text` (espaço normalizado como no colar), `manualDone` (só vale sem nó; ligar nós a apaga) e `nodeCodes` (substitui os nós ligados; nó inexistente dá 400) |
-| `PUT /api/graduacao/requisitos/ordem` | reordena: `ids` com todos os requisitos da checklist, cada um uma vez, senão 400 |
-| `DELETE /api/graduacao/requisitos/{id}` · `DELETE /api/graduacao/requisitos` | remove um requisito / a checklist inteira (204); nós e progresso não são tocados. Requisito de outra conta responde 404, como o inexistente |
+| `GET /api/graduacao/requisitos` | checklist de graduação: `groups`, cada um com nome, `onHome`, `done`/`total` e requisitos (status derivado, `level` da autoavaliação e nós ligados); `label`, `done`, `total` e `nodeCodes` da raiz são só do grupo da home; sem checklist, `groups` vem vazio (D78, D80) |
+| `POST /api/graduacao/requisitos/importar` | cola a lista (`text`): um requisito por linha, ao fim do grupo `groupId` ou, sem ele, de um grupo novo com o nome `label` (obrigatório e sem repetir); marcadores e linhas vazias são limpos; acima de 60 itens por grupo, 10 grupos, 200 caracteres por linha ou 8000 no texto dão 400 |
+| `PATCH /api/graduacao/requisitos/{id}` | edição parcial: `text` (espaço normalizado como no colar), `manualDone` (só vale sem nó; ligar nós a apaga), `nodeCodes` (substitui os nós ligados; nó inexistente dá 400) e `groupId` (move para o fim de outro grupo) |
+| `PUT` / `DELETE /api/graduacao/requisitos/{id}/nivel` | grava (`level`: `NUNCA_VI`, `MAIS_OU_MENOS`, `ENTENDO`, `APLICO`) / desfaz a autoavaliação; não altera status, progresso, agenda nem streak (D80) |
+| `PATCH` / `DELETE /api/graduacao/requisitos/grupos/{id}` | renomeia (`label`) / apaga o grupo com os requisitos dele |
+| `PUT /api/graduacao/requisitos/grupos/{id}/home` | escolhe o grupo que a home usa, no lugar do atual |
+| `PUT /api/graduacao/requisitos/ordem` | reordena um grupo: `groupId` e `ids` com todos os requisitos dele, cada um uma vez, senão 400 |
+| `DELETE /api/graduacao/requisitos/{id}` · `DELETE /api/graduacao/requisitos` | remove um requisito / a checklist inteira (204); nós e progresso não são tocados. Requisito ou grupo de outra conta responde 404, como o inexistente |
 | `POST /api/feedback` | envia um feedback, opcionalmente amarrado a um nó |
 | `GET /api/metrics/mvp` | os quatro critérios de sucesso do MVP, com valor e meta |
 

@@ -22,6 +22,7 @@ import type {
   GraduationGoalRequest,
   RequirementChecklist,
   RequirementImportRequest,
+  RequirementLevel,
   RequirementPatch,
   GraduationView,
   HealthView,
@@ -407,36 +408,61 @@ export function createApiClient(options: ApiClientOptions = {}) {
     deleteGraduationGoal: () => requestNoContent('/api/graduacao', { method: 'DELETE' }),
 
     /**
-     * Checklist do próximo grau (#196, D78). Sem checklist, `items` vem vazio. Toda escrita
-     * devolve a checklist inteira, com o status já recalculado.
+     * Checklist de graduação, por grupo (#196, D78; #223, D80). Sem checklist, `groups` vem
+     * vazio. Toda escrita devolve a checklist inteira, com o status já recalculado.
      */
     getRequirements: () => request<RequirementChecklist>('/api/graduacao/requisitos'),
 
-    /** Cola a lista da academia: um requisito por linha, acrescentado ao fim. */
+    /** Cola a lista da academia: um requisito por linha, ao fim de um grupo ou em um grupo novo. */
     importRequirements: (body: RequirementImportRequest) =>
       request<RequirementChecklist>('/api/graduacao/requisitos/importar', {
         method: 'POST',
         body: JSON.stringify(body),
       }),
 
-    /** Edição parcial: texto, marcação à mão ou nós ligados (estes, só depois de confirmados). */
+    /** Edição parcial: texto, marcação à mão, grupo ou nós ligados (estes, só já confirmados). */
     updateRequirement: (id: number, patch: RequirementPatch) =>
       request<RequirementChecklist>(`/api/graduacao/requisitos/${id}`, {
         method: 'PATCH',
         body: JSON.stringify(patch),
       }),
 
-    /** A ordem nova, com todos os ids da checklist. */
-    reorderRequirements: (ids: number[]) =>
+    /** Autoavaliação; `null` desfaz. Não mexe em progresso, revisão nem streak. */
+    setRequirementLevel: (id: number, level: RequirementLevel | null) =>
+      request<RequirementChecklist>(
+        `/api/graduacao/requisitos/${id}/nivel`,
+        level ? { method: 'PUT', body: JSON.stringify({ level }) } : { method: 'DELETE' },
+      ),
+
+    renameRequirementGroup: (id: number, label: string) =>
+      request<RequirementChecklist>(`/api/graduacao/requisitos/grupos/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ label }),
+      }),
+
+    /** Escolhe o grupo que marca a agenda e tem preferência no *Continuar*. */
+    useRequirementGroupOnHome: (id: number) =>
+      request<RequirementChecklist>(`/api/graduacao/requisitos/grupos/${id}/home`, {
+        method: 'PUT',
+      }),
+
+    /** Apaga o grupo com os requisitos dele. Nós e progresso ficam. */
+    deleteRequirementGroup: (id: number) =>
+      request<RequirementChecklist>(`/api/graduacao/requisitos/grupos/${id}`, {
+        method: 'DELETE',
+      }),
+
+    /** A ordem nova de um grupo, com todos os ids dele. */
+    reorderRequirements: (groupId: number, ids: number[]) =>
       request<RequirementChecklist>('/api/graduacao/requisitos/ordem', {
         method: 'PUT',
-        body: JSON.stringify({ ids }),
+        body: JSON.stringify({ groupId, ids }),
       }),
 
     deleteRequirement: (id: number) =>
       request<RequirementChecklist>(`/api/graduacao/requisitos/${id}`, { method: 'DELETE' }),
 
-    /** Apaga a checklist inteira, quando o grau chegou. Nós e progresso ficam. */
+    /** Apaga a checklist inteira, com todos os grupos. Nós e progresso ficam. */
     deleteRequirements: () => requestNoContent('/api/graduacao/requisitos', { method: 'DELETE' }),
 
     /** Critérios de sucesso do MVP medidos sobre o uso real (docs/produto/mvp-web.md). */

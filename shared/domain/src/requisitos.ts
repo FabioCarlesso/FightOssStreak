@@ -1,5 +1,5 @@
 /**
- * Requisitos do próximo grau como checklist pessoal (#196, D78).
+ * Requisitos de graduação como checklist pessoal, em grupos (#196, D78; #223, D80).
  *
  * A lista vem **de fora**: é o que a academia de quem usa entregou, colado pela própria pessoa.
  * Nada aqui traz lista nem requisito de academia nenhuma: material de academia costuma ser
@@ -65,6 +65,35 @@ export function requirementStatus(
   if (stored.every((s) => s === 'COMPLETED')) return 'CONCLUIDO';
   if (stored.some((s) => s === 'COMPLETED' || s === 'IN_PROGRESS')) return 'EM_ANDAMENTO';
   return 'PENDENTE';
+}
+
+/** O que a pessoa diz de um requisito (#223, D80), do que menos sabe ao que mais sabe. */
+export const REQUIREMENT_LEVELS = ['NUNCA_VI', 'MAIS_OU_MENOS', 'ENTENDO', 'APLICO'] as const;
+
+export type RequirementLevel = (typeof REQUIREMENT_LEVELS)[number];
+
+/** `SEM_AVALIACAO` é não ter respondido, e não é o mesmo que ter dito "nunca vi". */
+export type RequirementLevelFilter = RequirementLevel | 'SEM_AVALIACAO';
+
+interface LevelledRequirement {
+  readonly level?: RequirementLevel | null;
+}
+
+/** A faixa do filtro em que o requisito cai: sempre uma só. */
+export function levelFilterOf(item: LevelledRequirement): RequirementLevelFilter {
+  return item.level ?? 'SEM_AVALIACAO';
+}
+
+/**
+ * Quantos requisitos em cada nível, com os zeros. É contagem da autoavaliação, e só: não vira nota
+ * nem porcentagem, e não se mistura com o status derivado de {@link requirementStatus}.
+ */
+export function countByLevel(
+  items: readonly LevelledRequirement[],
+): Record<RequirementLevelFilter, number> {
+  const contagem = { NUNCA_VI: 0, MAIS_OU_MENOS: 0, ENTENDO: 0, APLICO: 0, SEM_AVALIACAO: 0 };
+  for (const item of items) contagem[levelFilterOf(item)] += 1;
+  return contagem;
 }
 
 /** Chave de busca sem pontuação: "kimura:" e "kimura" são a mesma palavra. */

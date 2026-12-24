@@ -60,7 +60,7 @@ describe('GraduationCard (#193)', () => {
       <MemoryRouter>
         <GraduationCard
           graduation={{}}
-          requirements={{ label: 'branca 2º grau', done: 1, total: 3, items: [], nodeCodes: [] }}
+          requirements={{ label: 'branca 2º grau', done: 1, total: 3, groups: [], nodeCodes: [] }}
         />
       </MemoryRouter>,
     );

@@ -12,6 +12,7 @@ import dev.fos.service.OwnerRequiredException;
 import dev.fos.service.PasswordAccessException;
 import dev.fos.service.QuizStaleException;
 import dev.fos.service.QuizUnavailableException;
+import dev.fos.service.RequirementGroupNotFoundException;
 import dev.fos.service.RequirementNotFoundException;
 import dev.fos.service.TrainingSessionNotFoundException;
 import dev.fos.service.UnauthenticatedException;
@@ -212,6 +213,12 @@ class ApiExceptionHandler {
     ResponseEntity<ApiError> handleRequirementNotFound(RequirementNotFoundException e) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(ApiError.of("requisito_nao_encontrado", e.getMessage()));
+    }
+
+    @ExceptionHandler(RequirementGroupNotFoundException.class)
+    ResponseEntity<ApiError> handleRequirementGroupNotFound(RequirementGroupNotFoundException e) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiError.of("grupo_nao_encontrado", e.getMessage()));
     }
 
     @ExceptionHandler(TrainingSessionNotFoundException.class)
