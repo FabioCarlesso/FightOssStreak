@@ -130,3 +130,62 @@ describe('transporte do api-client', () => {
     await assert.rejects(api.mobileLogout(), { status: 500 });
   });
 });
+
+/** Responde a lista na ordem e repete a última; conta as chamadas e as pausas. */
+function servidor(...respostas: [number, unknown][]) {
+  const estado = { chamadas: 0, pausas: [] as number[] };
+  const api = createApiClient({
+    fetch: (() => {
+      const [status, corpo] = respostas[Math.min(estado.chamadas++, respostas.length - 1)];
+      return Promise.resolve(new Response(JSON.stringify(corpo), { status }));
+    }) as unknown as typeof globalThis.fetch,
+    wait: (ms) => {
+      estado.pausas.push(ms);
+      return Promise.resolve();
+    },
+  });
+  return { api, estado };
+}
+
+const PROXY_SEM_BACKEND: [number, unknown] = [502, '<html>502 Bad Gateway</html>'];
+const BANCO_CAIU: [number, unknown] = [503, { error: 'banco_indisponivel', message: 'Voltando.' }];
+
+describe('servidor acordando (#224, D81)', () => {
+  it('leitura espera o backend subir e o banco voltar', async () => {
+    const { api, estado } = servidor(PROXY_SEM_BACKEND, BANCO_CAIU, [200, { current: 3 }]);
+
+    assert.deepEqual(await api.getStreak(), { current: 3 });
+    assert.equal(estado.chamadas, 3);
+  });
+
+  it('desiste com o erro depois de 40 s', async () => {
+    const { api, estado } = servidor(PROXY_SEM_BACKEND);
+
+    await assert.rejects(api.getStreak(), { status: 502 });
+    assert.equal(
+      estado.pausas.reduce((a, b) => a + b, 0),
+      40_000,
+    );
+  });
+
+  it('escrita nunca é repetida', async () => {
+    for (const resposta of [PROXY_SEM_BACKEND, BANCO_CAIU]) {
+      const { api, estado } = servidor(resposta, [200, {}]);
+
+      await assert.rejects(api.savePinnedNote('M1.1', 'nota'));
+      assert.equal(estado.chamadas, 1);
+    }
+  });
+
+  it('erro definitivo não espera: 500 e 503 de recurso desligado', async () => {
+    for (const resposta of [
+      [500, { error: 'erro_interno', message: 'Falhou.' }],
+      [503, { error: 'cadastro_indisponivel', message: 'Sem envio.' }],
+    ] as [number, unknown][]) {
+      const { api, estado } = servidor(resposta);
+
+      await assert.rejects(api.getStreak());
+      assert.equal(estado.chamadas, 1);
+    }
+  });
+});

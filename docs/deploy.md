@@ -79,6 +79,9 @@ da #96). As conferências depois do deploy estão em [`seguranca.md`](seguranca.
 - **`NGINX_RESOLVER`.** O nginx resolve o upstream no start e cacheia; como o IP do backend muda a
   cada deploy, o `proxy_pass` vai por variável e o `resolver` re-resolve em runtime. Confirme o
   endereço na doc da Railway antes de colar — é o tipo de detalhe que muda.
+- **A suspensão por inatividade (*Serverless*) está ligada no backend e no Postgres**, por custo. O
+  efeito e o que o app faz a respeito estão em
+  [`operacao.md`](operacao.md#suspensão-por-inatividade).
 - **`TZ`.** O streak usa a data do servidor. Em UTC, um drill às 22h de Brasília contaria como do
   dia seguinte.
 - **A base de geolocalização é baixada no build da imagem, não versionada (D50).** O

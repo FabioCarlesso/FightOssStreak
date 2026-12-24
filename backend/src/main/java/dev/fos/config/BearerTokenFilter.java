@@ -1,5 +1,6 @@
 package dev.fos.config;
 
+import dev.fos.service.DatabaseOutage;
 import dev.fos.service.MobileTokenAuthentication;
 import dev.fos.service.MobileTokens;
 import jakarta.servlet.FilterChain;
@@ -56,10 +57,27 @@ class BearerTokenFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             return;
         }
-        Optional<Long> identity =
-                header.regionMatches(true, 0, PREFIX, 0, PREFIX.length())
-                        ? tokens.authenticate(header.substring(PREFIX.length()))
-                        : Optional.empty();
+        Optional<Long> identity;
+        try {
+            identity =
+                    header.regionMatches(true, 0, PREFIX, 0, PREFIX.length())
+                            ? tokens.authenticate(header.substring(PREFIX.length()))
+                            : Optional.empty();
+        } catch (RuntimeException e) {
+            // Aqui ainda não há MVC, e o ApiExceptionHandler não alcança (D81). Nunca 401: o app
+            // jogaria fora um token bom porque o banco estava reiniciando.
+            if (!DatabaseOutage.isCause(e)) {
+                throw e;
+            }
+            logger.warn("Banco indisponível ao conferir o token do app", e);
+            SecurityConfig.write(
+                    objectMapper,
+                    response,
+                    HttpServletResponse.SC_SERVICE_UNAVAILABLE,
+                    "banco_indisponivel",
+                    "O serviço está voltando. Tente de novo em instantes.");
+            return;
+        }
         if (identity.isEmpty()) {
             SecurityConfig.write(
                     objectMapper,

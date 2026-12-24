@@ -4,6 +4,7 @@ import dev.fos.curriculum.CurriculumException;
 import dev.fos.service.AccessNotGrantedException;
 import dev.fos.service.AdminActionException;
 import dev.fos.service.AdminUserNotFoundException;
+import dev.fos.service.DatabaseOutage;
 import dev.fos.service.DemoUnavailableException;
 import dev.fos.service.FeedbackNotAllowedException;
 import dev.fos.service.MobileLoginException;
@@ -358,6 +359,16 @@ class ApiExceptionHandler {
         if (e instanceof ErrorResponse erro && erro.getStatusCode().is4xxClientError()) {
             return ResponseEntity.status(erro.getStatusCode())
                     .body(ApiError.of("requisicao_invalida", e.getMessage()));
+        }
+        if (DatabaseOutage.isCause(e)) {
+            // 503 e não 500: o código diz ao cliente que uma leitura pode ser repetida (D81).
+            // Continua 5xx, e por isso continua contando no alerta da D54.
+            log.warn("Banco indisponível ao atender a requisição", e);
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(
+                            ApiError.of(
+                                    "banco_indisponivel",
+                                    "O serviço está voltando. Tente de novo em instantes."));
         }
         String correlacao = novaCorrelacao();
         log.error("[{}] Erro não tratado ao atender a requisição", correlacao, e);

@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import dev.fos.service.AccountService;
+import java.sql.SQLException;
 import java.util.List;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
@@ -69,6 +70,12 @@ class ErroInternoIntegrationTest {
         String explode() {
             throw new IllegalStateException("segredo-de-configuracao-que-nao-pode-vazar");
         }
+
+        @GetMapping("/api/teste/banco-caiu")
+        String bancoCaiu() {
+            throw new IllegalStateException(
+                    new SQLException("terminating connection: segredo", "57P01"));
+        }
     }
 
     @Autowired private MockMvc mockMvc;
@@ -98,6 +105,17 @@ class ErroInternoIntegrationTest {
                 // O código também vai na mensagem, para quem só consegue mandar um print da tela.
                 .andExpect(
                         jsonPath("$.message").value(Matchers.containsString("informe o código")));
+    }
+
+    @Test
+    @DisplayName("queda do banco é 503 com código próprio, e não 500 (#224)")
+    void aDatabaseOutageIsServiceUnavailable() throws Exception {
+        mockMvc.perform(get("/api/teste/banco-caiu").with(as("ana")))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.error").value("banco_indisponivel"))
+                .andExpect(
+                        jsonPath("$.message")
+                                .value(Matchers.not(Matchers.containsString("segredo"))));
     }
 
     @Test
