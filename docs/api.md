@@ -106,6 +106,9 @@ A conta de demonstração (D39) não aparece na lista e não aceita nenhuma dess
 - **`500` carrega um identificador de correlação** — oito caracteres, no corpo e no log. A mensagem
   da exceção fica só no log: erro não previsto é justamente aquele cujo texto ninguém revisou.
 
+- **`503 banco_indisponivel`** quando a conexão com o banco cai no meio da requisição (D81). O
+  `api-client` repete a **leitura** que recebe esse código ou `502`, por até 40 s, e nunca a escrita.
+
 ## CORS
 
 Em produção web e API são a mesma origem e a lista de CORS nunca é consultada. Atrás do proxy do

@@ -63,7 +63,17 @@ export interface ApiClientOptions {
    * `expo-secure-store` do aparelho.
    */
   readonly accessToken?: () => string | null | Promise<string | null>;
+  /** Pausa entre as repetições de uma leitura. Existe para o teste não esperar de verdade. */
+  readonly wait?: (ms: number) => Promise<void>;
 }
+
+/**
+ * Pausas antes de cada repetição de leitura, 40 s ao todo (#224, D81).
+ *
+ * Em produção o backend dorme sem uso e leva de 10 a 28 s para subir; até lá o nginx responde 502
+ * na hora. A soma cobre a subida com folga, e passa disso só quem está fora do ar de verdade.
+ */
+const ESPERAS_MS = [1000, 2000, 3000, 4000, 5000, 5000, 5000, 5000, 5000, 5000];
 
 /** Erro de API com o código estruturado que o backend devolve. */
 export class ApiError extends Error {
@@ -87,6 +97,15 @@ export class ApiError extends Error {
    */
   get isQuizStale(): boolean {
     return this.code === 'quiz_stale';
+  }
+
+  /**
+   * O servidor está acordando: 502 é o proxy sem backend, e `banco_indisponivel` é o backend que
+   * perdeu a conexão com o banco. O 503 sem esse código não entra, porque há 503 que é resposta
+   * definitiva (`cadastro_indisponivel`, `coleta_desligada`).
+   */
+  get isWakingUp(): boolean {
+    return this.status === 502 || this.code === 'banco_indisponivel';
   }
 
   /** Sem sessão: a resposta é a tela de login, não uma mensagem de erro. */
@@ -233,6 +252,7 @@ export interface AdminUsersQuery {
 export function createApiClient(options: ApiClientOptions = {}) {
   const baseUrl = (options.baseUrl ?? '').replace(/\/$/, '');
   const doFetch = options.fetch ?? globalThis.fetch.bind(globalThis);
+  const wait = options.wait ?? ((ms: number) => new Promise<void>((ok) => setTimeout(ok, ms)));
 
   /**
    * Rotas que nunca levam o token do app, mesmo quando há um guardado.
@@ -247,7 +267,27 @@ export function createApiClient(options: ApiClientOptions = {}) {
     SEM_TOKEN.has(path) ||
     (path.startsWith('/api/mobile/auth/') && path !== '/api/mobile/auth/sair');
 
+  /**
+   * Leitura espera o servidor acordar; escrita, nunca.
+   *
+   * A conexão pode cair depois de a escrita ter sido gravada, e repeti-la registraria o treino duas
+   * vezes. Quem decide tentar de novo, aí, é a pessoa.
+   */
   async function send(path: string, init?: RequestInit): Promise<Response> {
+    const leitura = SAFE_METHODS.has((init?.method ?? 'GET').toUpperCase());
+    for (let tentativa = 0; ; tentativa++) {
+      try {
+        return await sendOnce(path, init);
+      } catch (erro) {
+        const espera = ESPERAS_MS[tentativa];
+        const repete = leitura && erro instanceof ApiError && erro.isWakingUp;
+        if (!repete || espera === undefined) throw erro;
+        await wait(espera);
+      }
+    }
+  }
+
+  async function sendOnce(path: string, init?: RequestInit): Promise<Response> {
     const method = (init?.method ?? 'GET').toUpperCase();
     const bearer = options.accessToken && !semToken(path) ? await options.accessToken() : null;
     const token = bearer || SAFE_METHODS.has(method) ? null : csrfToken();

@@ -41,6 +41,22 @@ A resposta 500 carrega um **identificador de correlação**: oito caracteres, no
 que "deu erro ao salvar" vire uma busca em vez de uma adivinhação. Erro de quem chama não pode virar
 500 — ele entraria na taxa que dispara o alerta (ver [`api.md`](api.md#erros)).
 
+## Suspensão por inatividade
+
+O backend e o Postgres rodam com o *Serverless* da Railway ligado, por custo (D81). O que isso causa,
+medido em produção em 23/12/2026 (#224):
+
+- **O Postgres é parado cerca de cinco minutos depois de subir, mesmo com o app em uso.** A Railway
+  documenta que conexão aberta impede a suspensão, mas não foi o que se viu: o banco parou às
+  15:22:36, 15:27:38 e 15:32:41 UTC, e a segunda parada veio 8 s depois de uma requisição atendida.
+  O log dele mostra `received fast shutdown request` e
+  `terminating connection due to administrator command`, e ele volta em 2 a 4 s. Era o **500**.
+- **O backend leva de 10 a 28 s para subir** quando chega a primeira visita. Até lá o nginx responde
+  **502** em `/api`, com `/` em 200, e por isso o workflow `saude` não percebe.
+
+Os dois são esperados, e o app os absorve nas leituras. No log do backend, a queda do banco aparece
+como `WARN` "Banco indisponível". Investigue se os avisos continuarem com o Postgres de pé.
+
 ## Painel de uso
 
 Com uma conta `ADMIN`, o menu mostra *Painel* (`/admin/painel`), com acessos por dia, funil de seis

@@ -88,4 +88,9 @@ ENV PORT=8080
 EXPOSE 8080
 
 # MaxRAMPercentage porque o default da JVM em container pequeno reserva heap de menos.
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-jar", "/app/app.jar"]
+#
+# aliveBypassWindowMs=0 faz o Hikari validar toda conexão antes de entregá-la (#224, D81). Por
+# padrão ele pula a que foi usada há menos de 500 ms, e quando a Railway suspende o Postgres no
+# meio do uso é essa que chega morta à consulta. Só existe como propriedade de sistema: no
+# application.yml não teria efeito.
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-Dcom.zaxxer.hikari.aliveBypassWindowMs=0", "-jar", "/app/app.jar"]
